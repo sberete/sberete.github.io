@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inception, en coupe — Salim Berete</title>
+<meta name="description" content="Je démonte Inception de haut en bas : l'entrée TLS, les applications, les données, la supervision. Huit conteneurs Docker, un seul point d'entrée.">
+<meta name="theme-color" content="#efe9de">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23efe9de'/><rect x='7' y='7' width='18' height='18' fill='none' stroke='%23cf3a1c' stroke-width='2'/></svg>">
+<style>
+/* base: reset, fonts, tokens shared by both pages */
+@import url("../fonts/fonts.css");
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3,p,ul,ol,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+img,svg,canvas{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+:root{
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:"Space Grotesk",system-ui,-apple-system,"Helvetica Neue",sans-serif;
+  --serif:"Instrument Serif",Georgia,serif;
+
+  /* un seul univers : l'eau profonde, éclairée */
+  --ink:#eaf6ff;
+  --dim:#a9c6d6;
+  --acc:#6ef2ff;
+  --acc2:#ff8a5c;
+  --void:#071724;
+  --deep:#03101a;
+
+  /* les coupes : même eau, un peu plus haut */
+  --paper:#071724;
+  --paper-ink:#eaf6ff;
+  --paper-soft:#8fa9b8;
+  --paper-rule:rgba(110,242,255,.16);
+  --paper-acc:#ff8a5c;
+}
+
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.paper :focus-visible{outline-color:var(--acc)}
+
+.skip{position:absolute;left:-9999px;top:0;z-index:99;background:#fff;color:#000;padding:10px 16px}
+.skip:focus{left:12px;top:12px}
+
+.mono{font-family:var(--mono)}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.26em;text-transform:uppercase}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+}
+
+</style>
+<style>
+/* LA COUPE — page projet : même univers que la plongée, en surface éclairée */
+body.paper{
+  background:#071724;color:var(--ink);font-family:var(--mono);
+  background-image:
+    linear-gradient(rgba(110,242,255,.055) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(110,242,255,.055) 1px,transparent 1px);
+  background-size:32px 32px;
+}
+body.paper ::selection{background:rgba(255,138,92,.28)}
+
+/* ---------- top ---------- */
+.p-top{
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+  padding:0 clamp(18px,3vw,40px);height:64px;border-bottom:1px solid rgba(110,242,255,.16);
+  font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--paper-soft);
+}
+.p-top b{font-weight:400;color:var(--ink)}
+.p-top .right{display:flex;gap:26px;align-items:center}
+.p-top a:hover,.p-top a:focus-visible{color:var(--acc)}
+@media (max-width:720px){
+  .p-top{height:auto;padding:14px 18px;flex-wrap:wrap;gap:8px}
+  .p-top .right{gap:16px}
+}
+
+/* ---------- layout ---------- */
+.p-wrap{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,372px);
+  border-bottom:1px solid rgba(110,242,255,.14);
+}
+.p-left{padding:clamp(26px,3.4vw,44px) 0 clamp(20px,3vw,40px) clamp(18px,3vw,40px);min-width:0}
+.p-right{
+  border-left:1px solid rgba(110,242,255,.14);padding:clamp(26px,3.4vw,44px) clamp(18px,2.6vw,34px) clamp(20px,3vw,40px);
+  display:flex;flex-direction:column;
+}
+
+.k{font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--acc2);margin-bottom:14px}
+h1{
+  font-family:var(--serif);font-weight:400;font-size:clamp(44px,5.4vw,64px);
+  line-height:1.02;letter-spacing:-.02em;max-width:14ch;color:#f4faff;
+  text-shadow:0 2px 30px rgba(4,14,22,.6);
+}
+h1 em{font-style:italic;color:var(--acc)}
+.p-intro{font-size:12.5px;line-height:1.8;color:#c6dbe7;max-width:46ch;margin-top:20px}
+
+/* ---------- isometric stack ---------- */
+.stack-cap{display:none;font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--paper-soft);margin-top:22px}
+.stack{position:relative;margin:clamp(18px,2.4vw,34px) auto 0;max-width:720px}
+.stack svg{width:100%;height:auto;display:block;overflow:visible}
+.stack .plate{transition:opacity .25s ease}
+.stack g[data-layer]{cursor:pointer}
+.stack g[data-layer] .top{transition:fill .25s ease,stroke .25s ease}
+.stack.has-active g[data-layer]:not(.is-active){opacity:.34}
+.stack g[data-layer].is-active .top{fill:#14455c;stroke:#6ef2ff}
+.stack g[data-layer]:hover .top{fill:#14455c;stroke:#6ef2ff}
+.stack .lbl{transition:fill .2s ease}
+.stack g[data-layer].is-active .lbl{fill:var(--acc)}
+
+/* ---------- fiche ---------- */
+.p-right .h{
+  font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--paper-soft);
+  border-bottom:1px solid rgba(110,242,255,.5);padding-bottom:8px;margin-bottom:2px;
+}
+.row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid rgba(110,242,255,.10);font-size:11px}
+.row span{color:var(--paper-soft);letter-spacing:.12em;text-transform:uppercase;font-size:9.5px;flex:0 0 auto}
+.row b{font-weight:400;text-align:right;line-height:1.5;color:var(--ink)}
+.row b a{border-bottom:1px solid rgba(255,138,92,.45)}
+.row b a:hover,.row b a:focus-visible{color:var(--acc2)}
+.note{margin-top:22px;font-size:11px;line-height:1.8;color:#c6dbe7}
+.note b{color:var(--acc);font-weight:400}
+.cta{
+  margin-top:auto;padding-top:18px;border-top:1px solid rgba(110,242,255,.5);
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  font-size:11px;letter-spacing:.06em;
+}
+.cta a{border-bottom:1px solid rgba(110,242,255,.3);padding-bottom:2px}
+.cta a:hover,.cta a:focus-visible{color:var(--acc);border-bottom-color:var(--acc)}
+.cta span{color:var(--paper-soft)}
+
+/* ---------- layers list ---------- */
+.p-section{padding:clamp(36px,4.6vw,64px) clamp(18px,3vw,40px);border-bottom:1px solid rgba(110,242,255,.10)}
+.p-section > h2{
+  font-family:var(--serif);font-weight:400;font-size:clamp(26px,3vw,38px);line-height:1.1;letter-spacing:-.01em;
+  max-width:26ch;color:#f4faff;
+}
+.p-section .sub{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--paper-soft);margin-top:10px}
+
+.layers{margin-top:clamp(22px,3vw,38px);border-top:1px solid rgba(110,242,255,.5)}
+.layer{
+  display:grid;grid-template-columns:56px 1fr 200px;gap:18px;align-items:start;
+  padding:20px 0;border-bottom:1px solid rgba(110,242,255,.10);
+  transition:background .2s ease;
+}
+.layer.is-active{background:rgba(110,242,255,.05)}
+.layer .num{font-size:10px;letter-spacing:.2em;color:var(--acc2);padding-top:4px}
+.layer h3{font-family:var(--sans);font-weight:500;font-size:17px;letter-spacing:.01em;color:#f4faff}
+.layer .stack-line{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--paper-soft);margin-top:6px}
+.layer p{grid-column:2 / 3;font-size:12px;line-height:1.8;color:#c6dbe7;margin-top:10px;max-width:60ch}
+.layer .tech{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-soft);text-align:right;padding-top:4px}
+@media (max-width:860px){
+  .layer{grid-template-columns:44px 1fr;gap:12px}
+  .layer p{grid-column:2}
+  .layer .tech{grid-column:2;text-align:left;padding-top:0;margin-top:2px}
+}
+
+/* ---------- facts ---------- */
+.facts{margin-top:clamp(20px,2.6vw,32px);display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+.facts li{
+  font-size:12.5px;line-height:1.75;color:#c6dbe7;padding:14px 0 14px 26px;position:relative;
+  border-bottom:1px solid rgba(110,242,255,.10);
+}
+.facts li::before{
+  content:"";position:absolute;left:0;top:22px;width:12px;height:1px;background:var(--acc2);
+}
+@media (max-width:860px){.facts{grid-template-columns:1fr}}
+
+/* ---------- credits + footer ---------- */
+.credits{font-size:12px;line-height:1.85;color:#c6dbe7;max-width:62ch;margin-top:18px}
+.credits a{border-bottom:1px solid rgba(255,138,92,.45)}
+.credits a:hover,.credits a:focus-visible{color:var(--acc2)}
+.mono{color:var(--acc)}
+
+.p-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:22px clamp(18px,3vw,40px);font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--paper-soft);
+}
+.p-foot a:hover,.p-foot a:focus-visible{color:var(--acc)}
+
+@media (max-width:900px){
+  .stack-cap{font-size:9px;letter-spacing:.16em;overflow-wrap:anywhere;line-height:1.9}
+  .p-wrap{grid-template-columns:1fr}
+  .p-right{border-left:0;border-top:1px solid rgba(110,242,255,.14)}
+  .stack{margin-top:12px}
+  .stack-cap{display:block}
+  .stack .labels,.stack .dim{display:none}
+  .cta{margin-top:26px}
+}
+@media (max-width:640px){
+  .p-top .right span{display:none}
+}
+
+</style>
+
+</head>
+<body class="paper">
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<header class="p-top">
+  <div><b>Salim Berete</b> — coupe 06</div>
+  <div class="right">
+    <span>42 · Inception</span>
+    <a href="index.html">← retour à la surface</a>
+  </div>
+</header>
+
+<main id="contenu">
+
+  <div class="p-wrap">
+    <div class="p-left">
+      <p class="k">Inception — démonté</p>
+      <h1>L'infrastructure,<br><em>en coupe.</em></h1>
+      <p class="p-intro">Je lis Inception de haut en bas : l'entrée, les applications, les données, la supervision. Huit conteneurs, un seul point d'entrée.</p>
+
+      <p class="stack-cap">entrée · applications · données · supervision</p>
+      <div class="stack" id="stack">
+<svg viewBox="-136 -174 398 307" xmlns="http://www.w3.org/2000/svg" font-family="JetBrains Mono, monospace" role="img" aria-label="Coupe isométrique en quatre couches">
+<ellipse cx="0.0" cy="78.0" rx="124" ry="38" fill="rgba(0,0,0,.38)"/>
+<g data-layer="04" id="L04">
+<polygon class="side" points="-97.0,56.0 0.0,112.0 0.0,117.0 -97.0,61.0" fill="#0a2030" stroke="#4d97b0" stroke-width="1.0"/>
+<polygon class="side" points="97.0,56.0 0.0,112.0 0.0,117.0 97.0,61.0" fill="#0c2637" stroke="#4d97b0" stroke-width="1.0"/>
+<polygon class="top" points="0.0,0.0 97.0,56.0 0.0,112.0 -97.0,56.0" fill="#0f2f42" stroke="#4d97b0" stroke-width="1.1"/>
+<line x1="24.2" y1="14.0" x2="-72.7" y2="70.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-24.2" y1="14.0" x2="72.7" y2="70.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="48.5" y1="14.0" x2="-48.4" y2="70.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-48.5" y1="14.0" x2="48.4" y2="70.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="72.7" y1="14.0" x2="-24.2" y2="70.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-72.7" y1="14.0" x2="24.2" y2="70.0" stroke="#1f5165" stroke-width=".7"/>
+</g>
+<g data-layer="03" id="L03">
+<polygon class="side" points="-97.0,10.0 0.0,66.0 0.0,71.0 -97.0,15.0" fill="#0a2030" stroke="#4d97b0" stroke-width="1.0"/>
+<polygon class="side" points="97.0,10.0 0.0,66.0 0.0,71.0 97.0,15.0" fill="#0c2637" stroke="#4d97b0" stroke-width="1.0"/>
+<polygon class="top" points="0.0,-46.0 97.0,10.0 0.0,66.0 -97.0,10.0" fill="#0f2f42" stroke="#4d97b0" stroke-width="1.1"/>
+<line x1="24.2" y1="-32.0" x2="-72.7" y2="24.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-24.2" y1="-32.0" x2="72.7" y2="24.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="48.5" y1="-32.0" x2="-48.4" y2="24.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-48.5" y1="-32.0" x2="48.4" y2="24.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="72.7" y1="-32.0" x2="-24.2" y2="24.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-72.7" y1="-32.0" x2="24.2" y2="24.0" stroke="#1f5165" stroke-width=".7"/>
+</g>
+<g data-layer="02" id="L02">
+<polygon class="side" points="-97.0,-36.0 0.0,20.0 0.0,25.0 -97.0,-31.0" fill="#0a2030" stroke="#4d97b0" stroke-width="1.0"/>
+<polygon class="side" points="97.0,-36.0 0.0,20.0 0.0,25.0 97.0,-31.0" fill="#0c2637" stroke="#4d97b0" stroke-width="1.0"/>
+<polygon class="top" points="0.0,-92.0 97.0,-36.0 0.0,20.0 -97.0,-36.0" fill="#0f2f42" stroke="#4d97b0" stroke-width="1.1"/>
+<line x1="24.2" y1="-78.0" x2="-72.7" y2="-22.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-24.2" y1="-78.0" x2="72.7" y2="-22.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="48.5" y1="-78.0" x2="-48.4" y2="-22.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-48.5" y1="-78.0" x2="48.4" y2="-22.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="72.7" y1="-78.0" x2="-24.2" y2="-22.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-72.7" y1="-78.0" x2="24.2" y2="-22.0" stroke="#1f5165" stroke-width=".7"/>
+</g>
+<g data-layer="01" id="L01">
+<polygon class="side" points="-97.0,-82.0 0.0,-26.0 0.0,-21.0 -97.0,-77.0" fill="#0a2030" stroke="#4d97b0" stroke-width="1.0"/>
+<polygon class="side" points="97.0,-82.0 0.0,-26.0 0.0,-21.0 97.0,-77.0" fill="#0c2637" stroke="#4d97b0" stroke-width="1.0"/>
+<polygon class="top" points="0.0,-138.0 97.0,-82.0 0.0,-26.0 -97.0,-82.0" fill="#0f2f42" stroke="#4d97b0" stroke-width="1.1"/>
+<line x1="24.2" y1="-124.0" x2="-72.7" y2="-68.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-24.2" y1="-124.0" x2="72.7" y2="-68.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="48.5" y1="-124.0" x2="-48.4" y2="-68.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-48.5" y1="-124.0" x2="48.4" y2="-68.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="72.7" y1="-124.0" x2="-24.2" y2="-68.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-72.7" y1="-124.0" x2="24.2" y2="-68.0" stroke="#1f5165" stroke-width=".7"/>
+</g>
+<g class="labels">
+<g data-layer="04">
+<path d="M54.5,96.0 L82.5,90.0 L122.5,90.0" stroke="#ff8a5c" stroke-width="1" fill="none"/>
+<circle cx="54.5" cy="96.0" r="2.4" fill="#ff8a5c"/>
+<text class="lbl" x="132.5" y="87.0" font-size="13" letter-spacing="2.6" fill="#eaf6ff">SUPERVISION</text>
+<text x="132.5" y="101.0" font-size="9.5" letter-spacing=".6" fill="#8fa9b8">uptime-kuma</text>
+</g>
+<g data-layer="03">
+<path d="M54.5,50.0 L82.5,44.0 L122.5,44.0" stroke="#ff8a5c" stroke-width="1" fill="none"/>
+<circle cx="54.5" cy="50.0" r="2.4" fill="#ff8a5c"/>
+<text class="lbl" x="132.5" y="41.0" font-size="13" letter-spacing="2.6" fill="#eaf6ff">DONNÉES</text>
+<text x="132.5" y="55.0" font-size="9.5" letter-spacing=".6" fill="#8fa9b8">mariadb · redis</text>
+</g>
+<g data-layer="02">
+<path d="M54.5,4.0 L82.5,-2.0 L122.5,-2.0" stroke="#ff8a5c" stroke-width="1" fill="none"/>
+<circle cx="54.5" cy="4.0" r="2.4" fill="#ff8a5c"/>
+<text class="lbl" x="132.5" y="-5.0" font-size="13" letter-spacing="2.6" fill="#eaf6ff">APPLICATIONS</text>
+<text x="132.5" y="9.0" font-size="9.5" letter-spacing=".6" fill="#8fa9b8">wordpress · adminer</text>
+</g>
+<g data-layer="01">
+<path d="M54.5,-42.0 L82.5,-48.0 L122.5,-48.0" stroke="#ff8a5c" stroke-width="1" fill="none"/>
+<circle cx="54.5" cy="-42.0" r="2.4" fill="#ff8a5c"/>
+<text class="lbl" x="132.5" y="-51.0" font-size="13" letter-spacing="2.6" fill="#eaf6ff">ENTRÉE</text>
+<text x="132.5" y="-37.0" font-size="9.5" letter-spacing=".6" fill="#8fa9b8">nginx · tls</text>
+</g>
+</g>
+<g class="dim"><line x1="-104" y1="-148.0" x2="-104" y2="70.0" stroke="#eaf6ff" stroke-width=".9"/><line x1="-111" y1="-148.0" x2="-97" y2="-148.0" stroke="#eaf6ff" stroke-width=".9"/><line x1="-111" y1="70.0" x2="-97" y2="70.0" stroke="#eaf6ff" stroke-width=".9"/><text x="-128.0" y="-39.0" font-size="9" letter-spacing="2.4" fill="#eaf6ff" text-anchor="middle" transform="rotate(-90 -128.0 -39.0)">COUPE — 4 COUCHES</text></g>
+</svg>
+      </div>
+    </div>
+
+    <aside class="p-right">
+      <div class="h">Fiche</div>
+      <div class="row"><span>Projet</span><b>Inception</b></div>
+      <div class="row"><span>Mon rôle</span><b>tout le projet</b></div>
+      <div class="row"><span>Contexte</span><b>42 — Inception</b></div>
+      <div class="row"><span>Pile</span><b>Docker · NGINX<br>TLS · MariaDB</b></div>
+      <div class="row"><span>Année</span><b>2026</b></div>
+      <div class="row"><span>Dépôt</span><b><a href="https://github.com/sberete/Inception" target="_blank" rel="noopener">github.com/sberete/Inception</a></b></div>
+
+      <p class="note">Seuls 443 et 21 sortent de la machine : tout le reste vit sur le réseau privé <b>inception</b>.</p>
+
+      <div class="cta">
+        <a href="https://github.com/sberete/Inception" target="_blank" rel="noopener">ouvrir le dépôt →</a>
+        <span>06 / 06</span>
+      </div>
+    </aside>
+  </div>
+
+  <section class="p-section">
+    <h2>Quatre étages, un point d'entrée.</h2>
+    <p class="sub">survolez une plaque ou une ligne</p>
+
+    <div class="layers">
+      <article class="layer" data-layer="01">
+        <div class="num">01</div>
+        <div>
+          <h3>Entrée</h3>
+          <div class="stack-line">NGINX, TLS, un seul port</div>
+        </div>
+        <div class="tech">443</div>
+        <p>NGINX termine le TLS avec un certificat auto-signé généré au build (TLS 1.2 et 1.3, Subject Alternative Names pour les deux noms), puis route : WordPress à la racine, Adminer, le site statique, et Uptime Kuma sur son propre sous-domaine.</p>
+      </article>
+      <article class="layer" data-layer="02">
+        <div class="num">02</div>
+        <div>
+          <h3>Applications</h3>
+          <div class="stack-line">php-fpm, pas de serveur web</div>
+        </div>
+        <div class="tech">WordPress</div>
+        <p>WordPress tourne avec php-fpm sur le port 9000 et n'expose aucun serveur web : c'est NGINX qui parle HTTP. Adminer et un petit site statique sont servis depuis le même point d'entrée.</p>
+      </article>
+      <article class="layer" data-layer="03">
+        <div class="num">03</div>
+        <div>
+          <h3>Données</h3>
+          <div class="stack-line">ce qui survit au conteneur</div>
+        </div>
+        <div class="tech">volumes</div>
+        <p>MariaDB pour WordPress, Redis pour le cache d'objets, et deux volumes liés à l'hôte (<span class="mono">/home/sberete/data</span>) : un <span class="mono">make down</span> n'emporte pas les données.</p>
+      </article>
+      <article class="layer" data-layer="04">
+        <div class="num">04</div>
+        <div>
+          <h3>Supervision</h3>
+          <div class="stack-line">voir ce qui tombe</div>
+        </div>
+        <div class="tech">uptime-kuma</div>
+        <p>Uptime Kuma surveille les services et s'affiche sur son propre sous-domaine, proxifié par le même NGINX. Chaque conteneur est construit sur <span class="mono">debian:bookworm</span> et tourne sur un réseau bridge privé.</p>
+      </article>
+
+    </div>
+  </section>
+
+  <section class="p-section">
+    <h2>Ce que Inception fait vraiment.</h2>
+    <p class="sub">repris du README du dépôt</p>
+    <ul class="facts">
+      <li>Huit services : nginx, wordpress, mariadb, redis, adminer, ftp, static-site, uptime-kuma.</li>
+      <li>Un seul port web publié : 443. Le FTP sort sur 21, et rien d'autre.</li>
+      <li>Réseau bridge privé « inception » entre les conteneurs.</li>
+      <li>Certificat auto-signé généré par OpenSSL au build, SAN pour sberete.42.fr et kuma.sberete.42.fr.</li>
+      <li>Volumes liés à /home/sberete/data/wordpress et /home/sberete/data/mariadb.</li>
+      <li>make monte la pile, make down l'arrête sans perdre les données, make fclean efface les volumes.</li>
+      <li>Configuration dans srcs/.env, volontairement absent du dépôt.</li>
+
+    </ul>
+  </section>
+
+  <section class="p-section">
+    <h2>Crédits.</h2>
+    <p class="credits">Écrit seul, de zéro, sur une machine virtuelle Linux. Le but était de monter une pile complète sans jamais publier un port inutile : un point d'entrée, un réseau privé, des volumes qui survivent. Le détail est dans le <a href="https://github.com/sberete/Inception" target="_blank" rel="noopener">README du dépôt</a>.</p>
+  </section>
+
+</main>
+
+<footer class="p-foot">
+  <div>Salim Berete · 2026</div>
+  <div><a href="fractol.html">← coupe précédente</a> &nbsp;·&nbsp; <a href="index.html">retour à la surface ↑</a> &nbsp;·&nbsp; <a href="syncwatch.html">coupe suivante →</a></div>
+</footer>
+
+<script>
+/* LA COUPE — synchronise les plaques de la coupe et les lignes de la liste */
+(function () {
+  'use strict';
+  var stack = document.getElementById('stack');
+  if (!stack) { return; }
+
+  var groups = Array.prototype.slice.call(stack.querySelectorAll('g[data-layer]'));
+  var rows = Array.prototype.slice.call(document.querySelectorAll('.layer'));
+
+  function byLayer(id) {
+    return groups.filter(function (g) { return g.getAttribute('data-layer') === id; });
+  }
+
+  function setActive(id, stick) {
+    if (!id) {
+      stack.classList.remove('has-active');
+      groups.forEach(function (g) { g.classList.remove('is-active'); });
+      rows.forEach(function (r) { r.classList.remove('is-active'); });
+      return;
+    }
+    stack.classList.add('has-active');
+    groups.forEach(function (g) {
+      g.classList.toggle('is-active', g.getAttribute('data-layer') === id);
+    });
+    rows.forEach(function (r) {
+      r.classList.toggle('is-active', r.getAttribute('data-layer') === id);
+    });
+    if (stick) { stack.dataset.stick = id; } else { delete stack.dataset.stick; }
+  }
+
+  function bind(el, id) {
+    el.addEventListener('mouseenter', function () { setActive(id); });
+    el.addEventListener('focusin', function () { setActive(id); });
+    el.addEventListener('mouseleave', function () {
+      if (!stack.dataset.stick) { setActive(null); }
+    });
+    el.addEventListener('click', function () {
+      var stuck = stack.dataset.stick === id;
+      setActive(stuck ? null : id, !stuck);
+    });
+  }
+
+  groups.forEach(function (g) { bind(g, g.getAttribute('data-layer')); });
+  rows.forEach(function (r) {
+    bind(r, r.getAttribute('data-layer'));
+    r.addEventListener('mouseleave', function () {
+      if (!stack.dataset.stick) { setActive(null); }
+    });
+    r.addEventListener('click', function () {
+      var id = r.getAttribute('data-layer');
+      if (stack.dataset.stick !== id) {
+        setActive(id, true);
+        stack.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  });
+})();
+
+</script>
+
+</body>
+</html>

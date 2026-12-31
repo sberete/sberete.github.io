@@ -1,0 +1,1148 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>minishell, en coupe — Salim Berete</title>
+<meta name="description" content="Je démonte minishell de haut en bas : lexer, parser, expansion, exécution. Un shell Unix en C, avec un terminal jouable dans le navigateur.">
+<meta name="theme-color" content="#efe9de">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23efe9de'/><rect x='7' y='7' width='18' height='18' fill='none' stroke='%23cf3a1c' stroke-width='2'/></svg>">
+<style>
+/* base: reset, fonts, tokens shared by both pages */
+@import url("../fonts/fonts.css");
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3,p,ul,ol,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+img,svg,canvas{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+:root{
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:"Space Grotesk",system-ui,-apple-system,"Helvetica Neue",sans-serif;
+  --serif:"Instrument Serif",Georgia,serif;
+
+  /* un seul univers : l'eau profonde, éclairée */
+  --ink:#eaf6ff;
+  --dim:#a9c6d6;
+  --acc:#6ef2ff;
+  --acc2:#ff8a5c;
+  --void:#071724;
+  --deep:#03101a;
+
+  /* les coupes : même eau, un peu plus haut */
+  --paper:#071724;
+  --paper-ink:#eaf6ff;
+  --paper-soft:#8fa9b8;
+  --paper-rule:rgba(110,242,255,.16);
+  --paper-acc:#ff8a5c;
+}
+
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.paper :focus-visible{outline-color:var(--acc)}
+
+.skip{position:absolute;left:-9999px;top:0;z-index:99;background:#fff;color:#000;padding:10px 16px}
+.skip:focus{left:12px;top:12px}
+
+.mono{font-family:var(--mono)}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.26em;text-transform:uppercase}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+}
+
+</style>
+<style>
+/* LA COUPE — page projet : même univers que la plongée, en surface éclairée */
+body.paper{
+  background:#071724;color:var(--ink);font-family:var(--mono);
+  background-image:
+    linear-gradient(rgba(110,242,255,.055) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(110,242,255,.055) 1px,transparent 1px);
+  background-size:32px 32px;
+}
+body.paper ::selection{background:rgba(255,138,92,.28)}
+
+/* ---------- top ---------- */
+.p-top{
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+  padding:0 clamp(18px,3vw,40px);height:64px;border-bottom:1px solid rgba(110,242,255,.16);
+  font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--paper-soft);
+}
+.p-top b{font-weight:400;color:var(--ink)}
+.p-top .right{display:flex;gap:26px;align-items:center}
+.p-top a:hover,.p-top a:focus-visible{color:var(--acc)}
+@media (max-width:720px){
+  .p-top{height:auto;padding:14px 18px;flex-wrap:wrap;gap:8px}
+  .p-top .right{gap:16px}
+}
+
+/* ---------- layout ---------- */
+.p-wrap{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,372px);
+  border-bottom:1px solid rgba(110,242,255,.14);
+}
+.p-left{padding:clamp(26px,3.4vw,44px) 0 clamp(20px,3vw,40px) clamp(18px,3vw,40px);min-width:0}
+.p-right{
+  border-left:1px solid rgba(110,242,255,.14);padding:clamp(26px,3.4vw,44px) clamp(18px,2.6vw,34px) clamp(20px,3vw,40px);
+  display:flex;flex-direction:column;
+}
+
+.k{font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--acc2);margin-bottom:14px}
+h1{
+  font-family:var(--serif);font-weight:400;font-size:clamp(44px,5.4vw,64px);
+  line-height:1.02;letter-spacing:-.02em;max-width:14ch;color:#f4faff;
+  text-shadow:0 2px 30px rgba(4,14,22,.6);
+}
+h1 em{font-style:italic;color:var(--acc)}
+.p-intro{font-size:12.5px;line-height:1.8;color:#c6dbe7;max-width:46ch;margin-top:20px}
+
+/* ---------- isometric stack ---------- */
+.stack-cap{display:none;font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--paper-soft);margin-top:22px}
+.stack{position:relative;margin:clamp(18px,2.4vw,34px) auto 0;max-width:720px}
+.stack svg{width:100%;height:auto;display:block;overflow:visible}
+.stack .plate{transition:opacity .25s ease}
+.stack g[data-layer]{cursor:pointer}
+.stack g[data-layer] .top{transition:fill .25s ease,stroke .25s ease}
+.stack.has-active g[data-layer]:not(.is-active){opacity:.34}
+.stack g[data-layer].is-active .top{fill:#14455c;stroke:#6ef2ff}
+.stack g[data-layer]:hover .top{fill:#14455c;stroke:#6ef2ff}
+.stack .lbl{transition:fill .2s ease}
+.stack g[data-layer].is-active .lbl{fill:var(--acc)}
+
+/* ---------- fiche ---------- */
+.p-right .h{
+  font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--paper-soft);
+  border-bottom:1px solid rgba(110,242,255,.5);padding-bottom:8px;margin-bottom:2px;
+}
+.row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid rgba(110,242,255,.10);font-size:11px}
+.row span{color:var(--paper-soft);letter-spacing:.12em;text-transform:uppercase;font-size:9.5px;flex:0 0 auto}
+.row b{font-weight:400;text-align:right;line-height:1.5;color:var(--ink)}
+.row b a{border-bottom:1px solid rgba(255,138,92,.45)}
+.row b a:hover,.row b a:focus-visible{color:var(--acc2)}
+.note{margin-top:22px;font-size:11px;line-height:1.8;color:#c6dbe7}
+.note b{color:var(--acc);font-weight:400}
+.cta{
+  margin-top:auto;padding-top:18px;border-top:1px solid rgba(110,242,255,.5);
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  font-size:11px;letter-spacing:.06em;
+}
+.cta a{border-bottom:1px solid rgba(110,242,255,.3);padding-bottom:2px}
+.cta a:hover,.cta a:focus-visible{color:var(--acc);border-bottom-color:var(--acc)}
+.cta span{color:var(--paper-soft)}
+
+/* ---------- layers list ---------- */
+.p-section{padding:clamp(36px,4.6vw,64px) clamp(18px,3vw,40px);border-bottom:1px solid rgba(110,242,255,.10)}
+.p-section > h2{
+  font-family:var(--serif);font-weight:400;font-size:clamp(26px,3vw,38px);line-height:1.1;letter-spacing:-.01em;
+  max-width:26ch;color:#f4faff;
+}
+.p-section .sub{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--paper-soft);margin-top:10px}
+
+.layers{margin-top:clamp(22px,3vw,38px);border-top:1px solid rgba(110,242,255,.5)}
+.layer{
+  display:grid;grid-template-columns:56px 1fr 200px;gap:18px;align-items:start;
+  padding:20px 0;border-bottom:1px solid rgba(110,242,255,.10);
+  transition:background .2s ease;
+}
+.layer.is-active{background:rgba(110,242,255,.05)}
+.layer .num{font-size:10px;letter-spacing:.2em;color:var(--acc2);padding-top:4px}
+.layer h3{font-family:var(--sans);font-weight:500;font-size:17px;letter-spacing:.01em;color:#f4faff}
+.layer .stack-line{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--paper-soft);margin-top:6px}
+.layer p{grid-column:2 / 3;font-size:12px;line-height:1.8;color:#c6dbe7;margin-top:10px;max-width:60ch}
+.layer .tech{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-soft);text-align:right;padding-top:4px}
+@media (max-width:860px){
+  .layer{grid-template-columns:44px 1fr;gap:12px}
+  .layer p{grid-column:2}
+  .layer .tech{grid-column:2;text-align:left;padding-top:0;margin-top:2px}
+}
+
+/* ---------- facts ---------- */
+.facts{margin-top:clamp(20px,2.6vw,32px);display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+.facts li{
+  font-size:12.5px;line-height:1.75;color:#c6dbe7;padding:14px 0 14px 26px;position:relative;
+  border-bottom:1px solid rgba(110,242,255,.10);
+}
+.facts li::before{
+  content:"";position:absolute;left:0;top:22px;width:12px;height:1px;background:var(--acc2);
+}
+@media (max-width:860px){.facts{grid-template-columns:1fr}}
+
+/* ---------- credits + footer ---------- */
+.credits{font-size:12px;line-height:1.85;color:#c6dbe7;max-width:62ch;margin-top:18px}
+.credits a{border-bottom:1px solid rgba(255,138,92,.45)}
+.credits a:hover,.credits a:focus-visible{color:var(--acc2)}
+.mono{color:var(--acc)}
+
+.p-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:22px clamp(18px,3vw,40px);font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--paper-soft);
+}
+.p-foot a:hover,.p-foot a:focus-visible{color:var(--acc)}
+
+@media (max-width:900px){
+  .stack-cap{font-size:9px;letter-spacing:.16em;overflow-wrap:anywhere;line-height:1.9}
+  .p-wrap{grid-template-columns:1fr}
+  .p-right{border-left:0;border-top:1px solid rgba(110,242,255,.14)}
+  .stack{margin-top:12px}
+  .stack-cap{display:block}
+  .stack .labels,.stack .dim{display:none}
+  .cta{margin-top:26px}
+}
+@media (max-width:640px){
+  .p-top .right span{display:none}
+}
+
+</style>
+<style>
+/* TERMINAL — la démo jouable de minishell, dans le registre papier de la coupe */
+.term-shell{
+  margin-top:clamp(20px,2.6vw,32px);border:1px solid rgba(110,242,255,.4);
+  background:#04121d;color:var(--ink);
+  box-shadow:0 0 0 1px rgba(110,242,255,.16),0 18px 60px rgba(2,10,18,.55);
+}
+.term-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:10px 14px;border-bottom:1px solid rgba(110,242,255,.22);
+  font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:#8fa9b8;
+}
+.term-bar b{font-weight:400;color:var(--acc2);letter-spacing:.22em}
+.term-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc2);margin-right:8px;vertical-align:middle}
+.term-out{
+  height:clamp(220px,32vh,320px);overflow-y:auto;padding:14px 16px 4px;
+  font-family:var(--mono);font-size:12.5px;line-height:1.75;
+  scrollbar-width:thin;
+}
+.term-out .cmd{color:#7fd8ef}
+.term-out .err{color:#ff9c7a}
+.term-out .sys{color:#8fa9b8}
+.term-out pre{margin:0;font:inherit;white-space:pre-wrap;word-break:break-word}
+.term-line{
+  display:flex;align-items:center;gap:8px;padding:10px 16px 12px;border-top:1px solid rgba(110,242,255,.22);
+}
+.term-line .ps1{color:var(--acc2);font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+.term-line input{
+  flex:1;min-width:0;background:none;border:0;outline:none;color:var(--ink);
+  font-family:var(--mono);font-size:16px;line-height:1.4;caret-color:var(--acc2);
+}
+.term-line input::placeholder{color:#5f7c8c}
+.term-hints{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.term-hints button{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:#c6dbe7;
+  background:none;border:1px solid rgba(110,242,255,.22);padding:7px 10px;cursor:pointer;
+  text-align:left;line-height:1.4;
+}
+.term-hints button:hover,.term-hints button:focus-visible{color:var(--acc);border-color:var(--acc)}
+.term-note{font-size:11.5px;line-height:1.8;color:#c6dbe7;max-width:62ch;margin-top:14px}
+.term-note b{color:var(--acc);font-weight:400}
+@media (max-width:720px){
+  .term-out{font-size:12px;height:260px}
+  .term-line .ps1{font-size:12px}
+  .term-hints button{font-size:10px;padding:6px 8px}
+}
+
+</style>
+</head>
+<body class="paper">
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<header class="p-top">
+  <div><b>Salim Berete</b> — coupe 03</div>
+  <div class="right">
+    <span>42 · minishell</span>
+    <a href="index.html">← retour à la surface</a>
+  </div>
+</header>
+
+<main id="contenu">
+
+  <div class="p-wrap">
+    <div class="p-left">
+      <p class="k">minishell — démonté</p>
+      <h1>Le shell,<br><em>en coupe.</em></h1>
+      <p class="p-intro">Je lis minishell de haut en bas : la ligne tapée, les tokens, l'arbre, l'exécution. Quatre étapes, dans l'ordre exact où une commande les traverse.</p>
+
+      <p class="stack-cap">lexer · parser · expansion · exécution</p>
+      <div class="stack" id="stack">
+<svg viewBox="-136 -174 398 307" xmlns="http://www.w3.org/2000/svg" font-family="JetBrains Mono, monospace" role="img" aria-label="Coupe isométrique en quatre couches">
+<ellipse cx="0.0" cy="78.0" rx="124" ry="38" fill="rgba(0,0,0,.38)"/>
+<g data-layer="04" id="L04">
+<polygon class="side" points="-97.0,56.0 0.0,112.0 0.0,117.0 -97.0,61.0" fill="#0a2030" stroke="#4d97b0" stroke-width="1.0"/>
+<polygon class="side" points="97.0,56.0 0.0,112.0 0.0,117.0 97.0,61.0" fill="#0c2637" stroke="#4d97b0" stroke-width="1.0"/>
+<polygon class="top" points="0.0,0.0 97.0,56.0 0.0,112.0 -97.0,56.0" fill="#0f2f42" stroke="#4d97b0" stroke-width="1.1"/>
+<line x1="24.2" y1="14.0" x2="-72.7" y2="70.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-24.2" y1="14.0" x2="72.7" y2="70.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="48.5" y1="14.0" x2="-48.4" y2="70.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-48.5" y1="14.0" x2="48.4" y2="70.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="72.7" y1="14.0" x2="-24.2" y2="70.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-72.7" y1="14.0" x2="24.2" y2="70.0" stroke="#1f5165" stroke-width=".7"/>
+</g>
+<g data-layer="03" id="L03">
+<polygon class="side" points="-97.0,10.0 0.0,66.0 0.0,71.0 -97.0,15.0" fill="#0a2030" stroke="#4d97b0" stroke-width="1.0"/>
+<polygon class="side" points="97.0,10.0 0.0,66.0 0.0,71.0 97.0,15.0" fill="#0c2637" stroke="#4d97b0" stroke-width="1.0"/>
+<polygon class="top" points="0.0,-46.0 97.0,10.0 0.0,66.0 -97.0,10.0" fill="#0f2f42" stroke="#4d97b0" stroke-width="1.1"/>
+<line x1="24.2" y1="-32.0" x2="-72.7" y2="24.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-24.2" y1="-32.0" x2="72.7" y2="24.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="48.5" y1="-32.0" x2="-48.4" y2="24.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-48.5" y1="-32.0" x2="48.4" y2="24.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="72.7" y1="-32.0" x2="-24.2" y2="24.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-72.7" y1="-32.0" x2="24.2" y2="24.0" stroke="#1f5165" stroke-width=".7"/>
+</g>
+<g data-layer="02" id="L02">
+<polygon class="side" points="-97.0,-36.0 0.0,20.0 0.0,25.0 -97.0,-31.0" fill="#0a2030" stroke="#4d97b0" stroke-width="1.0"/>
+<polygon class="side" points="97.0,-36.0 0.0,20.0 0.0,25.0 97.0,-31.0" fill="#0c2637" stroke="#4d97b0" stroke-width="1.0"/>
+<polygon class="top" points="0.0,-92.0 97.0,-36.0 0.0,20.0 -97.0,-36.0" fill="#0f2f42" stroke="#4d97b0" stroke-width="1.1"/>
+<line x1="24.2" y1="-78.0" x2="-72.7" y2="-22.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-24.2" y1="-78.0" x2="72.7" y2="-22.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="48.5" y1="-78.0" x2="-48.4" y2="-22.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-48.5" y1="-78.0" x2="48.4" y2="-22.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="72.7" y1="-78.0" x2="-24.2" y2="-22.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-72.7" y1="-78.0" x2="24.2" y2="-22.0" stroke="#1f5165" stroke-width=".7"/>
+</g>
+<g data-layer="01" id="L01">
+<polygon class="side" points="-97.0,-82.0 0.0,-26.0 0.0,-21.0 -97.0,-77.0" fill="#0a2030" stroke="#4d97b0" stroke-width="1.0"/>
+<polygon class="side" points="97.0,-82.0 0.0,-26.0 0.0,-21.0 97.0,-77.0" fill="#0c2637" stroke="#4d97b0" stroke-width="1.0"/>
+<polygon class="top" points="0.0,-138.0 97.0,-82.0 0.0,-26.0 -97.0,-82.0" fill="#0f2f42" stroke="#4d97b0" stroke-width="1.1"/>
+<line x1="24.2" y1="-124.0" x2="-72.7" y2="-68.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-24.2" y1="-124.0" x2="72.7" y2="-68.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="48.5" y1="-124.0" x2="-48.4" y2="-68.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-48.5" y1="-124.0" x2="48.4" y2="-68.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="72.7" y1="-124.0" x2="-24.2" y2="-68.0" stroke="#1f5165" stroke-width=".7"/>
+<line x1="-72.7" y1="-124.0" x2="24.2" y2="-68.0" stroke="#1f5165" stroke-width=".7"/>
+</g>
+<g class="labels">
+<g data-layer="04">
+<path d="M54.5,96.0 L82.5,90.0 L122.5,90.0" stroke="#ff8a5c" stroke-width="1" fill="none"/>
+<circle cx="54.5" cy="96.0" r="2.4" fill="#ff8a5c"/>
+<text class="lbl" x="132.5" y="87.0" font-size="13" letter-spacing="2.6" fill="#eaf6ff">EXÉCUTION</text>
+<text x="132.5" y="101.0" font-size="9.5" letter-spacing=".6" fill="#8fa9b8">fork · execve</text>
+</g>
+<g data-layer="03">
+<path d="M54.5,50.0 L82.5,44.0 L122.5,44.0" stroke="#ff8a5c" stroke-width="1" fill="none"/>
+<circle cx="54.5" cy="50.0" r="2.4" fill="#ff8a5c"/>
+<text class="lbl" x="132.5" y="41.0" font-size="13" letter-spacing="2.6" fill="#eaf6ff">EXPANSION</text>
+<text x="132.5" y="55.0" font-size="9.5" letter-spacing=".6" fill="#8fa9b8">$var · glob</text>
+</g>
+<g data-layer="02">
+<path d="M54.5,4.0 L82.5,-2.0 L122.5,-2.0" stroke="#ff8a5c" stroke-width="1" fill="none"/>
+<circle cx="54.5" cy="4.0" r="2.4" fill="#ff8a5c"/>
+<text class="lbl" x="132.5" y="-5.0" font-size="13" letter-spacing="2.6" fill="#eaf6ff">PARSER</text>
+<text x="132.5" y="9.0" font-size="9.5" letter-spacing=".6" fill="#8fa9b8">ast</text>
+</g>
+<g data-layer="01">
+<path d="M54.5,-42.0 L82.5,-48.0 L122.5,-48.0" stroke="#ff8a5c" stroke-width="1" fill="none"/>
+<circle cx="54.5" cy="-42.0" r="2.4" fill="#ff8a5c"/>
+<text class="lbl" x="132.5" y="-51.0" font-size="13" letter-spacing="2.6" fill="#eaf6ff">LEXER</text>
+<text x="132.5" y="-37.0" font-size="9.5" letter-spacing=".6" fill="#8fa9b8">tokens</text>
+</g>
+</g>
+<g class="dim"><line x1="-104" y1="-148.0" x2="-104" y2="70.0" stroke="#eaf6ff" stroke-width=".9"/><line x1="-111" y1="-148.0" x2="-97" y2="-148.0" stroke="#eaf6ff" stroke-width=".9"/><line x1="-111" y1="70.0" x2="-97" y2="70.0" stroke="#eaf6ff" stroke-width=".9"/><text x="-128.0" y="-39.0" font-size="9" letter-spacing="2.4" fill="#eaf6ff" text-anchor="middle" transform="rotate(-90 -128.0 -39.0)">COUPE — 4 COUCHES</text></g>
+</svg>
+      </div>
+    </div>
+
+    <aside class="p-right">
+      <div class="h">Fiche</div>
+      <div class="row"><span>Projet</span><b>minishell</b></div>
+      <div class="row"><span>Mon rôle</span><b>tout le projet</b></div>
+      <div class="row"><span>Contexte</span><b>42 — minishell</b></div>
+      <div class="row"><span>Pile</span><b>C · POSIX<br>readline</b></div>
+      <div class="row"><span>Année</span><b>2026</b></div>
+      <div class="row"><span>Dépôt</span><b><a href="https://github.com/sberete/minishell" target="_blank" rel="noopener">github.com/sberete/minishell</a></b></div>
+
+      <p class="note">Une ligne devient un arbre avant d'exécuter quoi que ce soit : une erreur de syntaxe s'affiche avant qu'une seule commande tourne.</p>
+
+      <div class="cta">
+        <a href="https://github.com/sberete/minishell" target="_blank" rel="noopener">ouvrir le dépôt →</a>
+        <span>03 / 06</span>
+      </div>
+    </aside>
+  </div>
+
+  <section class="p-section">
+    <h2>Quatre étages, une ligne de commande.</h2>
+    <p class="sub">survolez une plaque ou une ligne</p>
+
+    <div class="layers">
+      <article class="layer" data-layer="01">
+        <div class="num">01</div>
+        <div>
+          <h3>Lexer</h3>
+          <div class="stack-line">la ligne devient des tokens</div>
+        </div>
+        <div class="tech">C</div>
+        <p>Un mot, <span class="mono">|</span>, <span class="mono">&amp;&amp;</span>, <span class="mono">||</span>, <span class="mono">;</span>, les parenthèses, <span class="mono">&lt;</span>, <span class="mono">&gt;</span>, <span class="mono">&gt;&gt;</span>, <span class="mono">&lt;&lt;</span>. L'état des guillemets est suivi pendant le scan, donc <span class="mono">"a | b"</span> reste un seul mot.</p>
+      </article>
+      <article class="layer" data-layer="02">
+        <div class="num">02</div>
+        <div>
+          <h3>Parser</h3>
+          <div class="stack-line">un arbre, pas une liste</div>
+        </div>
+        <div class="tech">AST</div>
+        <p>Descente récursive vers un arbre de NODE_CMD, NODE_PIPE, NODE_AND, NODE_OR, NODE_SEQ et NODE_GROUP, avec chaque redirection attachée à la commande qu'elle concerne. Les erreurs de syntaxe sortent avant l'exécution.</p>
+      </article>
+      <article class="layer" data-layer="03">
+        <div class="num">03</div>
+        <div>
+          <h3>Expansion</h3>
+          <div class="stack-line">les mots grandissent</div>
+        </div>
+        <div class="tech">$VAR · glob</div>
+        <p>Variables, retrait des guillemets, découpage en mots, puis globbing fait par le shell avec <span class="mono">readdir</span>. La même passe s'applique aux arguments et aux cibles des redirections.</p>
+      </article>
+      <article class="layer" data-layer="04">
+        <div class="num">04</div>
+        <div>
+          <h3>Exécution</h3>
+          <div class="stack-line">fork, pipes, statut</div>
+        </div>
+        <div class="tech">execve</div>
+        <p>Les pipelines créent tous leurs enfants avant d'attendre, les groupes partent dans un sous-shell, les heredocs sont lus dans un tuyau avant le démarrage. Le statut de la dernière commande devient <span class="mono">$?</span>.</p>
+      </article>
+
+    </div>
+  </section>
+
+  <section class="p-section">
+    <h2>Essaie le shell.</h2>
+    <p class="sub">dans ton navigateur, pas sur un serveur</p>
+
+    <div class="term-shell">
+      <div class="term-bar">
+        <div><span class="term-dot"></span>minishell — bac à sable</div>
+        <div>4 étages · 7 builtins</div>
+      </div>
+      <div class="term-out" id="term-out"></div>
+      <div class="term-line">
+        <span class="ps1" id="term-ps1">minishell$ </span>
+        <input id="term-in" type="text" autocomplete="off" autocorrect="off" autocapitalize="off"
+               spellcheck="false" enterkeyhint="send" aria-label="Commande à exécuter">
+      </div>
+    </div>
+
+    <div class="term-hints" id="term-hints"></div>
+
+    <p class="term-note"><b>Ce que c'est :</b> une réécriture en JavaScript des règles de mon shell —
+      le même lexer, le même arbre, les mêmes builtins, les mêmes codes de sortie. Ce n'est pas le binaire C :
+      il tourne dans ta page, sur un système de fichiers en mémoire, avec les commandes externes simulées
+      (ls, cat, wc, grep, head, sort). Tape <span class="mono">help</span> pour la liste.</p>
+  </section>
+
+  <section class="p-section">
+    <h2>Ce que minishell fait vraiment.</h2>
+    <p class="sub">repris du README du dépôt</p>
+    <ul class="facts">
+      <li>Pipelines de n'importe quelle longueur, tous les enfants créés avant le premier wait.</li>
+      <li>Redirections <, >, >>, << dans n'importe quel ordre, plusieurs par commande.</li>
+      <li>Heredoc : délimiteur entre guillemets = corps littéral, sinon les variables sont étendues.</li>
+      <li>&& et || avec court-circuit, ; pour les séquences.</li>
+      <li>( ... ) exécuté dans un sous-shell : un cd ou une affectation ne fuit pas dehors.</li>
+      <li>$VAR, $?, guillemets simples, doubles et antislash, découpage en mots, globbing * par le shell.</li>
+      <li>Sept builtins : cd, echo (-n), env, exit, export, pwd, unset. Le reste passe par fork + execve.</li>
+      <li>Codes de sortie comme bash : 0, 1, 126, 127, 128+n.</li>
+      <li>Limites assumées : pas de job control, pas d'alias, pas d'expansion d'historique, pas d'arithmétique.</li>
+
+    </ul>
+  </section>
+
+  <section class="p-section">
+    <h2>Crédits.</h2>
+    <p class="credits">Écrit seul, de zéro, en C (compilé avec -Wall -Wextra -Werror). Le but n'était pas de refaire bash, mais de rendre les règles d'un shell explicites : ce qu'est un mot, quand un guillemet se ferme, ce à quoi une redirection s'accroche, ce que renvoie une commande. Le détail est dans le <a href="https://github.com/sberete/minishell" target="_blank" rel="noopener">README du dépôt</a>.</p>
+  </section>
+
+</main>
+
+<footer class="p-foot">
+  <div>Salim Berete · 2026</div>
+  <div><a href="webserv.html">← coupe précédente</a> &nbsp;·&nbsp; <a href="index.html">retour à la surface ↑</a> &nbsp;·&nbsp; <a href="cub3d.html">coupe suivante →</a></div>
+</footer>
+
+<script>
+/* LA COUPE — synchronise les plaques de la coupe et les lignes de la liste */
+(function () {
+  'use strict';
+  var stack = document.getElementById('stack');
+  if (!stack) { return; }
+
+  var groups = Array.prototype.slice.call(stack.querySelectorAll('g[data-layer]'));
+  var rows = Array.prototype.slice.call(document.querySelectorAll('.layer'));
+
+  function byLayer(id) {
+    return groups.filter(function (g) { return g.getAttribute('data-layer') === id; });
+  }
+
+  function setActive(id, stick) {
+    if (!id) {
+      stack.classList.remove('has-active');
+      groups.forEach(function (g) { g.classList.remove('is-active'); });
+      rows.forEach(function (r) { r.classList.remove('is-active'); });
+      return;
+    }
+    stack.classList.add('has-active');
+    groups.forEach(function (g) {
+      g.classList.toggle('is-active', g.getAttribute('data-layer') === id);
+    });
+    rows.forEach(function (r) {
+      r.classList.toggle('is-active', r.getAttribute('data-layer') === id);
+    });
+    if (stick) { stack.dataset.stick = id; } else { delete stack.dataset.stick; }
+  }
+
+  function bind(el, id) {
+    el.addEventListener('mouseenter', function () { setActive(id); });
+    el.addEventListener('focusin', function () { setActive(id); });
+    el.addEventListener('mouseleave', function () {
+      if (!stack.dataset.stick) { setActive(null); }
+    });
+    el.addEventListener('click', function () {
+      var stuck = stack.dataset.stick === id;
+      setActive(stuck ? null : id, !stuck);
+    });
+  }
+
+  groups.forEach(function (g) { bind(g, g.getAttribute('data-layer')); });
+  rows.forEach(function (r) {
+    bind(r, r.getAttribute('data-layer'));
+    r.addEventListener('mouseleave', function () {
+      if (!stack.dataset.stick) { setActive(null); }
+    });
+    r.addEventListener('click', function () {
+      var id = r.getAttribute('data-layer');
+      if (stack.dataset.stick !== id) {
+        setActive(id, true);
+        stack.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  });
+})();
+
+</script>
+<script>
+/* MINISHELL — démo jouable : mêmes tokens, même arbre, mêmes statuts que le binaire C.
+   Réécriture en JavaScript des règles du shell : ce n'est pas le binaire, c'est le comportement. */
+(function (root) {
+  'use strict';
+
+  /* ---------- système de fichiers en mémoire ---------- */
+  var FILES = {
+    '/home/salim/notes.txt':
+      "idée 1 : un shell qui explique ses règles\nidée 2 : un serveur qui ne bloque jamais\nidée 3 : une fractale au pixel près\n",
+    '/home/salim/projets.txt':
+      "SyncWatch\nwebserv\nminishell\ncub3d\nfract-ol\nInception\n",
+    '/home/salim/journal.txt':
+      "jour 1 : le lexer\njour 2 : le parser\njour 3 : les pipes\njour 4 : les signaux\n",
+    '/home/salim/brouillon.txt':
+      "à relire\n"
+  };
+  var DIRS = ['/', '/home', '/home/salim', '/tmp', '/usr', '/usr/bin', '/bin'];
+
+  function normalize(p) {
+    var abs = p.charAt(0) === '/';
+    var parts = p.split('/');
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var s = parts[i];
+      if (s === '' || s === '.') { continue; }
+      if (s === '..') { out.pop(); continue; }
+      out.push(s);
+    }
+    var joined = '/' + out.join('/');
+    return joined === '' ? '/' : joined;
+  }
+
+  /* ---------- lexer ---------- */
+  function lex(src) {
+    var i = 0, out = [], cur = null;
+
+    function flush() { if (cur) { out.push(cur); cur = null; } }
+    function add(text, quoted) {
+      if (!cur) { cur = { t: 'word', parts: [], quoted: false }; }
+      var last = cur.parts[cur.parts.length - 1];
+      if (!quoted && last && !last.q) { last.s += text; }
+      else { cur.parts.push({ s: text, q: quoted }); }
+      if (quoted) { cur.quoted = true; }
+    }
+
+    while (i < src.length) {
+      var c = src.charAt(i);
+      if (c === ' ' || c === '\t') { flush(); i++; continue; }
+      if (c === "'" || c === '"') {
+        var q = c; i++;
+        var buf = '';
+        while (i < src.length && src.charAt(i) !== q) { buf += src.charAt(i); i++; }
+        i++;
+        add(buf, true);
+        continue;
+      }
+      if (c === '\\') {
+        i++;
+        if (i < src.length) { add(src.charAt(i), true); i++; }
+        continue;
+      }
+      if ('|&;()<>'.indexOf(c) >= 0) {
+        flush();
+        var two = src.substr(i, 2);
+        if (two === '&&' || two === '||' || two === '>>' || two === '<<') {
+          out.push({ t: 'op', v: two }); i += 2; continue;
+        }
+        out.push({ t: 'op', v: c }); i++; continue;
+      }
+      add(c, false); i++;
+    }
+    flush();
+    return out;
+  }
+
+  /* ---------- parser : descente récursive ---------- */
+  function parse(tokens) {
+    var pos = 0;
+
+    function peek() { return tokens[pos]; }
+    function isOp(v) { var tk = peek(); return tk && tk.t === 'op' && tk.v === v; }
+    function eat(v) { if (isOp(v)) { pos++; return true; } return false; }
+
+    function seq() {
+      var first = andor();
+      if (!first) { return null; }
+      var items = [first];
+      while (eat(';')) { var n = andor(); if (n) { items.push(n); } }
+      return items.length === 1 ? first : { type: 'seq', items: items };
+    }
+
+    function andor() {
+      var left = pipe();
+      if (!left) { return null; }
+      while (peek() && peek().t === 'op' && (peek().v === '&&' || peek().v === '||')) {
+        var op = tokens[pos++].v;
+        var right = pipe();
+        if (!right) { return { type: 'error', message: "minishell: syntax error near unexpected token `" + op + "'" }; }
+        left = { type: op === '&&' ? 'and' : 'or', left: left, right: right };
+      }
+      return left;
+    }
+
+    function pipe() {
+      var left = cmd();
+      if (!left) { return null; }
+      while (eat('|')) {
+        var right = cmd();
+        if (!right) { return { type: 'error', message: "minishell: syntax error near unexpected token `|'" }; }
+        left = { type: 'pipe', left: left, right: right };
+      }
+      return left;
+    }
+
+    function cmd() {
+      if (!peek()) { return null; }
+      if (eat('(')) {
+        var inner = seq();
+        if (!eat(')')) { return { type: 'error', message: "minishell: syntax error: expected `)'" }; }
+        return { type: 'group', node: inner };
+      }
+      var words = [], redirs = [];
+      while (peek()) {
+        var tk = peek();
+        if (tk.t === 'op') {
+          if (tk.v === '<' || tk.v === '>' || tk.v === '>>' || tk.v === '<<') {
+            pos++;
+            var target = tokens[pos++];
+            if (!target) { return { type: 'error', message: "minishell: syntax error near unexpected token `newline'" }; }
+            redirs.push({ op: tk.v, word: target });
+            continue;
+          }
+          break;
+        }
+        words.push(tk); pos++;
+      }
+      if (!words.length && !redirs.length) { return null; }
+      return { type: 'cmd', words: words, redirs: redirs };
+    }
+
+    var node = seq();
+    if (node && node.type === 'error') { return node; }
+    if (pos < tokens.length) {
+      var bad = tokens[pos];
+      return { type: 'error', message: "minishell: syntax error near unexpected token `" + (bad.t === 'op' ? bad.v : bad.parts.map(function (p) { return p.s; }).join('')) + "'" };
+    }
+    return node;
+  }
+
+  function heredocs(node, out) {
+    out = out || [];
+    if (!node) { return out; }
+    if (node.type === 'cmd') {
+      node.redirs.forEach(function (r) { if (r.op === '<<') { out.push(r); } });
+    } else if (node.type === 'seq') {
+      node.items.forEach(function (n) { heredocs(n, out); });
+    } else if (node.type === 'and' || node.type === 'or' || node.type === 'pipe') {
+      heredocs(node.left, out); heredocs(node.right, out);
+    } else if (node.type === 'group') {
+      heredocs(node.node, out);
+    }
+    return out;
+  }
+
+  /* ---------- shell ---------- */
+  function createShell() {
+    var sh = {
+      env: { HOME: '/home/salim', USER: 'salim', PWD: '/home/salim', PATH: '/usr/local/bin:/usr/bin:/bin', SHELL: '/bin/minishell' },
+      cwd: '/home/salim',
+      status: 0,
+      files: {}, dirs: {}
+    };
+    Object.keys(FILES).forEach(function (k) { sh.files[k] = FILES[k]; });
+    DIRS.forEach(function (d) { sh.dirs[d] = true; });
+
+    function exists(p) { return sh.files[p] !== undefined || sh.dirs[p] !== undefined; }
+    function isDir(p) { return sh.dirs[p] === true; }
+    function resolve(p) { return normalize(p.charAt(0) === '/' ? p : sh.cwd + '/' + p); }
+    function rel(p) { return p.indexOf(sh.cwd + '/') === 0 ? p.slice(sh.cwd.length + 1) : p; }
+
+    function expandValue(tk) {
+      if (!tk) { return ''; }
+      var s = '';
+      tk.parts.forEach(function (p) {
+        if (p.q) { s += p.s; return; }
+        s += p.s.replace(/\$(\?|[A-Za-z_][A-Za-z0-9_]*)/g, function (m, name) {
+          if (name === '?') { return String(sh.status); }
+          return sh.env[name] !== undefined ? sh.env[name] : '';
+        });
+      });
+      return s;
+    }
+
+    function glob(word) {
+      if (word.indexOf('*') < 0) { return [word]; }
+      var dirPart = '', base = word;
+      var slash = word.lastIndexOf('/');
+      if (slash >= 0) { dirPart = word.slice(0, slash + 1); base = word.slice(slash + 1); }
+      var dirAbs = dirPart ? resolve(dirPart) : sh.cwd;
+      var re = new RegExp('^' + base.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*') + '$');
+      var hits = Object.keys(sh.files).concat(Object.keys(sh.dirs)).filter(function (p) {
+        var parent = p.slice(0, p.lastIndexOf('/')) || '/';
+        var name = p.slice(p.lastIndexOf('/') + 1);
+        return parent === dirAbs && name && re.test(name);
+      }).map(function (p) { return dirPart + p.slice(p.lastIndexOf('/') + 1); });
+      hits.sort();
+      return hits.length ? hits : [word];
+    }
+
+    function expandWords(tokens) {
+      var words = [];
+      tokens.forEach(function (tk) {
+        var value = expandValue(tk);
+        var pieces = tk.quoted ? [value] : value.split(/\s+/).filter(function (x) { return x !== ''; });
+        pieces.forEach(function (piece) {
+          glob(piece).forEach(function (w) { words.push(w); });
+        });
+      });
+      return words;
+    }
+
+    var BUILTINS = {
+      pwd: function () { return { out: sh.cwd + '\n', code: 0 }; },
+      cd: function (args) {
+        var target = args[0] === undefined ? sh.env.HOME : (args[0] === '-' ? (sh.env.OLDPWD || sh.env.HOME) : args[0]);
+        var p = resolve(target);
+        if (!isDir(p)) { return { err: 'minishell: cd: ' + target + ': No such file or directory\n', code: 1 }; }
+        sh.env.OLDPWD = sh.cwd;
+        sh.cwd = p; sh.env.PWD = p;
+        return { out: args[0] === '-' ? p + '\n' : '', code: 0 };
+      },
+      echo: function (args) {
+        var newline = true, i = 0;
+        if (args[0] === '-n') { newline = false; i = 1; }
+        return { out: args.slice(i).join(' ') + (newline ? '\n' : ''), code: 0 };
+      },
+      env: function () {
+        return { out: Object.keys(sh.env).map(function (k) { return k + '=' + sh.env[k] + '\n'; }).join(''), code: 0 };
+      },
+      export: function (args) {
+        if (!args.length) {
+          return { out: Object.keys(sh.env).sort().map(function (k) { return k + '="' + sh.env[k] + '"\n'; }).join(''), code: 0 };
+        }
+        var code = 0, err = '';
+        args.forEach(function (a) {
+          var eq = a.indexOf('=');
+          if (eq < 0) {
+            if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(a)) { sh.env[a] = sh.env[a] || ''; }
+            else { err += 'minishell: export: `' + a + "': not a valid identifier\n"; code = 1; }
+            return;
+          }
+          var name = a.slice(0, eq), value = a.slice(eq + 1);
+          if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
+            err += 'minishell: export: `' + a + "': not a valid identifier\n"; code = 1; return;
+          }
+          sh.env[name] = value;
+        });
+        return { out: '', err: err, code: code };
+      },
+      unset: function (args) {
+        args.forEach(function (a) { delete sh.env[a]; });
+        return { out: '', code: 0 };
+      },
+      exit: function (args) {
+        var code = args.length ? parseInt(args[0], 10) : sh.status;
+        if (isNaN(code)) { return { err: 'minishell: exit: ' + args[0] + ': numeric argument required\n', code: 2, exit: true }; }
+        return { out: 'exit\n', code: code & 255, exit: true };
+      }
+    };
+
+    var EXTERNALS = {
+      ls: function (args) {
+        var targets = args.filter(function (a) { return a.charAt(0) !== '-'; });
+        var long = args.indexOf('-l') >= 0;
+        if (!targets.length) { targets = ['.']; }
+        var out = '', err = '', code = 0;
+        targets.forEach(function (t) {
+          var p = resolve(t);
+          if (sh.files[p] !== undefined) { out += rel(p) + '\n'; return; }
+          if (!isDir(p)) { err += 'ls: ' + t + ': No such file or directory\n'; code = 1; return; }
+          var names = Object.keys(sh.files).concat(Object.keys(sh.dirs)).filter(function (f) {
+            return f !== p && (f.slice(0, f.lastIndexOf('/')) || '/') === p;
+          }).map(function (f) { return f.slice(f.lastIndexOf('/') + 1) + (sh.dirs[f] ? '/' : ''); }).sort();
+          out += names.join(long ? '\n' : '  ') + '\n';
+        });
+        return { out: out, err: err, code: code };
+      },
+      cat: function (args, stdin) {
+        var targets = args.filter(function (a) { return a.charAt(0) !== '-'; });
+        if (!targets.length) { return { out: stdin, code: 0 }; }
+        var out = '', err = '', code = 0;
+        targets.forEach(function (t) {
+          var p = resolve(t);
+          if (sh.files[p] === undefined) {
+            err += (isDir(p) ? 'cat: ' + t + ': Is a directory\n' : 'cat: ' + t + ': No such file or directory\n');
+            code = 1; return;
+          }
+          out += sh.files[p];
+        });
+        return { out: out, err: err, code: code };
+      },
+      wc: function (args, stdin) {
+        var lines = args.indexOf('-l') >= 0;
+        var targets = args.filter(function (a) { return a.charAt(0) !== '-'; });
+        var text = stdin, err = '', code = 0;
+        if (targets.length) {
+          var t = targets[0], p = resolve(t);
+          if (sh.files[p] === undefined) { return { err: 'wc: ' + t + ': No such file or directory\n', code: 1 }; }
+          text = sh.files[p];
+        }
+        var nl = (text.match(/\n/g) || []).length;
+        var words = text.split(/\s+/).filter(function (x) { return x !== ''; }).length;
+        return { out: (lines ? String(nl) : [nl, words, text.length].join(' ')) + '\n', err: err, code: code };
+      },
+      grep: function (args, stdin) {
+        var invert = args.indexOf('-v') >= 0;
+        var rest = args.filter(function (a) { return a.charAt(0) !== '-'; });
+        if (!rest.length) { return { err: 'grep: usage: grep [-v] PATTERN [FILE]\n', code: 2 }; }
+        var pattern = rest[0], text = stdin, err = '', code = 0;
+        if (rest[1]) {
+          var p = resolve(rest[1]);
+          if (sh.files[p] === undefined) { return { err: 'grep: ' + rest[1] + ': No such file or directory\n', code: 2 }; }
+          text = sh.files[p];
+        }
+        var re;
+        try { re = new RegExp(pattern); } catch (e) { return { err: 'grep: ' + pattern + ': invalid pattern\n', code: 2 }; }
+        var hits = text.split('\n').filter(function (line, idx, arr) {
+          if (idx === arr.length - 1 && line === '') { return false; }
+          return re.test(line) !== invert;
+        });
+        if (!hits.length) { return { out: '', err: err, code: 1 }; }
+        return { out: hits.join('\n') + '\n', err: err, code: 0 };
+      },
+      head: function (args, stdin) {
+        var n = 3, f = [];
+        for (var i = 0; i < args.length; i++) {
+          if (args[i] === '-n') { n = parseInt(args[i + 1], 10) || 3; i++; }
+          else if (args[i].charAt(0) !== '-') { f.push(args[i]); }
+        }
+        var text = stdin;
+        if (f.length) {
+          var p = resolve(f[0]);
+          if (sh.files[p] === undefined) { return { err: 'head: ' + f[0] + ': No such file or directory\n', code: 1 }; }
+          text = sh.files[p];
+        }
+        return { out: text.split('\n').slice(0, n).join('\n') + '\n', code: 0 };
+      },
+      sort: function (args, stdin) {
+        return { out: stdin.split('\n').filter(function (l) { return l !== ''; }).sort().join('\n') + '\n', code: 0 };
+      }
+    };
+
+    var COMMANDS = Object.keys(BUILTINS).concat(Object.keys(EXTERNALS));
+
+    function runCommand(argv, stdin, ctx) {
+      if (!argv.length) { return { out: '', code: 0 }; }
+      var name = argv[0], args = argv.slice(1);
+      if (BUILTINS[name]) { return BUILTINS[name](args, stdin); }
+      if (EXTERNALS[name]) { return EXTERNALS[name](args, stdin); }
+      return { err: 'minishell: ' + name + ': command not found\n', code: 127 };
+    }
+
+    function exec(node, stdin, ctx) {
+      if (!node) { return { out: '', err: '', code: 0 }; }
+      switch (node.type) {
+        case 'error':
+          return { out: '', err: node.message + '\n', code: 2 };
+        case 'seq': {
+          var acc = { out: '', err: '', code: 0 };
+          node.items.forEach(function (n) {
+            var r = exec(n, stdin, ctx);
+            acc.out += r.out; acc.err += r.err; acc.code = r.code;
+            sh.status = r.code;
+            if (r.exit) { acc.exit = true; }
+          });
+          return acc;
+        }
+        case 'and':
+        case 'or': {
+          var left = exec(node.left, stdin, ctx);
+          sh.status = left.code;
+          var go = node.type === 'and' ? left.code === 0 : left.code !== 0;
+          if (!go) { return left; }
+          var right = exec(node.right, stdin, ctx);
+          return { out: left.out + right.out, err: left.err + right.err, code: right.code, exit: left.exit || right.exit };
+        }
+        case 'pipe': {
+          var a = exec(node.left, stdin, ctx);
+          sh.status = a.code;
+          var b = exec(node.right, a.out, ctx);
+          return { out: b.out, err: a.err + b.err, code: b.code, exit: a.exit || b.exit };
+        }
+        case 'group': {
+          var saved = { env: Object.assign({}, sh.env), cwd: sh.cwd };
+          var r = exec(node.node, stdin, ctx);
+          sh.env = saved.env; sh.cwd = saved.cwd; sh.env.PWD = saved.cwd;
+          return r;
+        }
+        case 'cmd': {
+          var argv = expandWords(node.words);
+          var input = stdin, out = '', err = '', code = 0, writeTo = null, append = false;
+          node.redirs.forEach(function (r) {
+            var target = expandValue(r.word);
+            if (r.op === '<') {
+              var p = resolve(target);
+              if (sh.files[p] === undefined) { err += 'minishell: ' + target + ': No such file or directory\n'; code = 1; return; }
+              input = sh.files[p];
+            } else if (r.op === '<<') {
+              var body = (ctx && ctx.heredocs && ctx.heredocs.length) ? ctx.heredocs.shift() : '';
+              input = r.word.quoted ? body : body.replace(/\$(\?|[A-Za-z_][A-Za-z0-9_]*)/g, function (m, n) {
+                return n === '?' ? String(sh.status) : (sh.env[n] !== undefined ? sh.env[n] : '');
+              });
+            } else if (r.op === '>' || r.op === '>>') {
+              writeTo = resolve(target); append = r.op === '>>';
+            }
+          });
+          if (code !== 0) { return { out: '', err: err, code: code }; }
+          var res = runCommand(argv, input, ctx);
+          out = res.out || ''; err += res.err || ''; code = res.code;
+          if (writeTo) {
+            sh.files[writeTo] = (append && sh.files[writeTo] ? sh.files[writeTo] : '') + out;
+            out = '';
+          }
+          return { out: out, err: err, code: code, exit: res.exit };
+        }
+      }
+      return { out: '', err: '', code: 0 };
+    }
+
+    return {
+      shell: sh,
+      run: function (line, heredocBodies) {
+        var tokens = lex(line);
+        if (!tokens.length) { return { out: '', err: '', code: sh.status }; }
+        var ast = parse(tokens);
+        var ctx = { heredocs: heredocBodies || [] };
+        var r = exec(ast, '', ctx);
+        sh.status = r.code;
+        return r;
+      },
+      needsHeredoc: function (line) {
+        var ast = parse(lex(line));
+        if (!ast || ast.type === 'error') { return []; }
+        return heredocs(ast);
+      },
+      complete: function (prefix) {
+        var words = prefix.split(/\s+/);
+        var last = words[words.length - 1] || '';
+        if (words.length === 1) {
+          var hits = COMMANDS.filter(function (c) { return c.indexOf(last) === 0; });
+          return hits.length === 1 ? hits[0] + ' ' : null;
+        }
+        var dirPart = '', base = last, slash = last.lastIndexOf('/');
+        if (slash >= 0) { dirPart = last.slice(0, slash + 1); base = last.slice(slash + 1); }
+        var dirAbs = dirPart ? resolve(dirPart) : sh.cwd;
+        var hits2 = Object.keys(sh.files).concat(Object.keys(sh.dirs)).filter(function (p) {
+          return (p.slice(0, p.lastIndexOf('/')) || '/') === dirAbs && p.slice(p.lastIndexOf('/') + 1).indexOf(base) === 0;
+        }).map(function (p) { return dirPart + p.slice(p.lastIndexOf('/') + 1); });
+        if (hits2.length === 1) { return words.slice(0, -1).join(' ') + ' ' + hits2[0] + ' '; }
+        return null;
+      }
+    };
+  }
+
+  root.MiniShell = { lex: lex, parse: parse, createShell: createShell };
+
+  /* ---------- interface ---------- */
+  if (typeof document === 'undefined') { return; }
+
+  function boot() {
+    var out = document.getElementById('term-out');
+    var input = document.getElementById('term-in');
+    if (!out || !input) { return; }
+    var sh = createShell();
+    var pending = null;
+
+    function line(text, cls) {
+      var el = document.createElement('div');
+      if (cls) { el.className = cls; }
+      var pre = document.createElement('pre');
+      pre.textContent = text;
+      el.appendChild(pre);
+      out.appendChild(el);
+      out.scrollTop = out.scrollHeight;
+    }
+
+    function prompt() { return pending ? '&gt; ' : 'minishell$ '; }
+
+    function refresh() {
+      var ps = document.getElementById('term-ps1');
+      if (ps) { ps.innerHTML = prompt(); }
+    }
+
+    function execute(astLine, bodies) {
+      var r = sh.run(astLine, bodies);
+      if (r.out) { line(r.out.replace(/\n$/, '')); }
+      if (r.err) { line(r.err.replace(/\n$/, ''), 'err'); }
+      if (r.exit) {
+        input.disabled = true;
+        input.placeholder = 'shell fermé — recharger la page pour recommencer';
+      }
+    }
+
+    function submit(text) {
+      line((pending ? '> ' : 'minishell$ ') + text, pending ? null : 'cmd');
+      if (pending) {
+        if (text === pending.delims[pending.index].delim) {
+          pending.bodies.push(pending.body.join('\n') + '\n');
+          pending.body = [];
+          pending.index++;
+          if (pending.index >= pending.delims.length) {
+            var done = pending; pending = null; refresh();
+            execute(done.line, done.bodies);
+            return;
+          }
+        } else {
+          pending.body.push(text);
+          return;
+        }
+        refresh();
+        return;
+      }
+      var delims = sh.needsHeredoc(text).map(function (r) {
+        return { delim: r.word.parts.map(function (p) { return p.s; }).join(''), quoted: r.word.quoted };
+      });
+      if (delims.length) {
+        pending = { line: text, delims: delims, index: 0, bodies: [], body: [] };
+        refresh();
+        return;
+      }
+      execute(text, []);
+    }
+
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        var text = input.value;
+        input.value = '';
+        submit(text);
+        e.preventDefault();
+        return;
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        var done = sh.complete(input.value);
+        if (done) { input.value = done; }
+        return;
+      }
+      if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); out.innerHTML = ''; return; }
+      if (e.key === 'c' && e.ctrlKey) {
+        e.preventDefault();
+        line('minishell$ ' + input.value + '^C', 'cmd');
+        input.value = '';
+        pending = null; refresh();
+        sh.shell.status = 130;
+        return;
+      }
+    });
+
+    line('minishell — démo. tape `help` ou clique une commande en dessous.', 'sys');
+
+    var HINTS = [
+      'echo "bonjour" | grep bonjour && pwd',
+      'ls *.txt',
+      'cat notes.txt | wc -l',
+      'export NOM=salim; echo $NOM',
+      '(cd /tmp && pwd); pwd',
+      'cat journal.txt | sort | head -n 2',
+      'cat > /tmp/essai.txt << FIN',
+      'echo $?'
+    ];
+
+    var hintBox = document.getElementById('term-hints');
+    if (hintBox) {
+      HINTS.forEach(function (h) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = h;
+        b.addEventListener('click', function () {
+          if (pending) { line('minishell$ ' + h, 'cmd'); return; }
+          submit(h);
+          input.focus();
+        });
+        hintBox.appendChild(b);
+      });
+    }
+
+    /* `help` : une aide courte, propre à la démo */
+    var realRun = sh.run;
+    sh.run = function (lineText, bodies) {
+      if (/^\s*help\s*$/.test(lineText)) {
+        return {
+          out: [
+            'Commandes de cette démo :',
+            '  builtins   cd  echo  env  exit  export  pwd  unset',
+            '  externes   ls  cat  wc  grep  head  sort',
+            '  opérateurs |  &&  ||  ;  ( )  <  >  >>  <<',
+            '  variables  $VAR  $?',
+            '',
+            'Exemples :',
+            '  echo "a b" | grep a          cat notes.txt | wc -l',
+            '  export NOM=salim; echo $NOM  (cd /tmp && pwd); pwd',
+            '  cat > /tmp/x << FIN  ...  FIN',
+            '',
+            'Tab complète un nom, Ctrl-C interrompt, Ctrl-L efface l\'écran.'
+          ].join('\n') + '\n',
+          err: '', code: 0
+        };
+      }
+      return realRun(lineText, bodies);
+    };
+
+    input.focus();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+</body>
+</html>

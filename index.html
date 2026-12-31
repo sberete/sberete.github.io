@@ -197,6 +197,9 @@ section.station{
   .station .inner{max-width:min(640px,100%)}
 }
 @media (max-width:720px){
+  /* la fractale tourne aussi sur téléphone : on allège le voile pour qu'elle se voie */
+  .scrim{background:linear-gradient(180deg,rgba(3,5,9,.90) 0%,rgba(3,5,9,.74) 22%,rgba(3,5,9,.66) 54%,rgba(3,5,9,.93) 100%)}
+  .hero .role,.hero .state,.station .line,.station h2{text-shadow:0 1px 22px rgba(3,5,9,.95),0 0 6px rgba(3,5,9,.7)}
   .station{min-height:auto;padding-top:64px;padding-bottom:64px;border-top:1px solid rgba(157,180,196,.16)}
   section.hero{min-height:92svh;padding-top:110px}
   .hero p.state{text-shadow:0 1px 18px rgba(3,5,9,.85);max-width:36ch}
@@ -404,7 +407,7 @@ section.end{
   }
 
   function init() {
-    if (reduce || narrow) { return false; }
+    if (reduce) { return false; }
     try {
       gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
     } catch (e) { gl = null; }
@@ -449,7 +452,8 @@ section.end{
     if (!gl) { return; }
     var cap = window.innerWidth > 1800 ? 1 : 1.5;
     var dpr = Math.min(window.devicePixelRatio || 1, cap);
-    var scale = dpr;
+    // téléphone : on rend moins de pixels et le CSS agrandit (le shader coûte cher par pixel)
+    var scale = narrow ? Math.min(window.devicePixelRatio || 1, 1) * 0.7 : dpr;
     var w = Math.max(1, Math.round(window.innerWidth * scale));
     var h = Math.max(1, Math.round(window.innerHeight * scale));
     if (w === state.w && h === state.h) { return; }

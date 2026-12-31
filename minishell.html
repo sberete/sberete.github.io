@@ -295,7 +295,7 @@ h1 em{font-style:italic;color:var(--acc)}
     <div class="p-left">
       <p class="k">minishell — démonté</p>
       <h1>Le shell,<br><em>en coupe.</em></h1>
-      <p class="p-intro">Je lis minishell de haut en bas : la ligne tapée, les tokens, l'arbre, l'exécution. Quatre étapes, dans l'ordre exact où une commande les traverse.</p>
+      <p class="p-intro">Je démonte minishell de haut en bas : la ligne tapée, les tokens, l'arbre, l'exécution. Quatre étapes, dans l'ordre exact où une commande les traverse.</p>
 
       <p class="stack-cap">lexer · parser · expansion · exécution</p>
       <div class="stack" id="stack">
@@ -452,7 +452,7 @@ h1 em{font-style:italic;color:var(--acc)}
   </section>
 
   <section class="p-section">
-    <h2>Essaie le shell.</h2>
+    <h2>Essayez le shell.</h2>
     <p class="sub">dans le navigateur, pas sur un serveur</p>
 
     <div class="term-shell" id="term-shell">
@@ -470,7 +470,7 @@ h1 em{font-style:italic;color:var(--acc)}
 
     <div class="term-hints" id="term-hints"></div>
 
-    <p class="term-note"><b>Deux modes :</b> tant que le vrai binaire charge, cette démo JavaScript rejoue les règles de mon shell — même lexer, même arbre, mêmes builtins, mêmes codes de sortie. Dès qu'il est prêt, mon binaire C compilé prend le relais : il tourne dans un petit Linux émulé, dans cette page, sur un système de fichiers en mémoire. Les commandes externes (ls, cat, wc, grep, head, sort) viennent de ce Linux. Tape <span class="mono">help</span> pour la liste. Le bac à sable embarque <a href="https://github.com/sberete/sberete.github.io/blob/main/CREDITS.md" target="_blank" rel="noopener">v86 (BSD-2), un noyau Linux et busybox (GPL-2)</a>.</p>
+    <p class="term-note"><b>Deux modes :</b> tant que le vrai binaire charge, cette démo JavaScript rejoue les règles de mon shell — même lexer, même arbre, mêmes builtins, mêmes codes de sortie. Dès qu'il est prêt, mon binaire C compilé prend le relais : il tourne dans un petit Linux émulé, dans cette page, sur un système de fichiers en mémoire. Les commandes externes (ls, cat, wc, grep, head, sort) viennent de ce Linux. Tapez <span class="mono">help</span> pour la liste. Le bac à sable embarque <a href="https://github.com/sberete/sberete.github.io/blob/main/CREDITS.md" target="_blank" rel="noopener">v86 (BSD-2), un noyau Linux et busybox (GPL-2)</a>.</p>
   </section>
 
   <section class="p-section">
@@ -478,7 +478,7 @@ h1 em{font-style:italic;color:var(--acc)}
     <p class="sub">repris du README du dépôt</p>
     <ul class="facts">
       <li>Pipelines de n'importe quelle longueur, tous les enfants créés avant le premier wait.</li>
-      <li>Redirections <, >, >>, << dans n'importe quel ordre, plusieurs par commande.</li>
+      <li>Redirections &lt;, &gt;, &gt;&gt;, &lt;&lt; dans n'importe quel ordre, plusieurs par commande.</li>
       <li>Heredoc : délimiteur entre guillemets = corps littéral, sinon les variables sont étendues.</li>
       <li>&& et || avec court-circuit, ; pour les séquences.</li>
       <li>( ... ) exécuté dans un sous-shell : un cd ou une affectation ne fuit pas dehors.</li>
@@ -498,7 +498,7 @@ h1 em{font-style:italic;color:var(--acc)}
 </main>
 
 <footer class="p-foot">
-  <div>Salim Berete · 2026</div>
+  <div>Salim Berete · 42 · 2026</div>
   <div><a href="webserv.html">← coupe précédente</a> &nbsp;·&nbsp; <a href="index.html">retour à la surface ↑</a> &nbsp;·&nbsp; <a href="cub3d.html">coupe suivante →</a></div>
 </footer>
 
@@ -1121,7 +1121,7 @@ h1 em{font-style:italic;color:var(--acc)}
       }
     });
 
-    line('minishell — démo. tape `help` ou clique une commande en dessous.', 'sys');
+    line('minishell — démo. tapez `help` ou cliquez une commande en dessous.', 'sys');
 
     var HINTS = [
       'echo "bonjour" | grep bonjour && pwd',
@@ -1539,14 +1539,14 @@ h1 em{font-style:italic;color:var(--acc)}
       }, 30000);
     } catch (err) {
       booting = false;
-      status('le binaire réel n’a pas pu se charger ici — la démo ci-dessus reste utilisable', 'error');
+      status('le binaire réel n'a pas pu se charger ici — la démo ci-dessus reste utilisable', 'error');
     }
   }
 
   function schedule() {
     var conn = navigator.connection || {};
     if (conn.saveData) {
-      status('économie de données : le binaire réel n’est pas chargé', 'idle');
+      status('économie de données : le binaire réel n'est pas chargé', 'idle');
       return;
     }
     if (!('WebAssembly' in window)) {

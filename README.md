@@ -1,8 +1,8 @@
 # sberete.github.io
 
-Portfolio de Salim Berete — version statique publiée via GitHub Pages.
+Mon portfolio, publié avec GitHub Pages.
 
-- `index.html` : accueil Plongée (fond fractal WebGL, constante de fract-ol)
-- `syncwatch.html` : page projet Coupe (SyncWatch)
+- `index.html` — l'accueil : une plongée dans une fractale calculée en direct, avec la constante de mon projet fract-ol. Six projets, un par palier.
+- `syncwatch.html` — SyncWatch en coupe : quatre plateaux (vue, temps réel, API, données) que je peux isoler au survol ou au clic.
 
-Le code source de travail vit hors de ce dépôt.
+Le code source de travail vit en dehors de ce dépôt : les deux pages publiées ici sont une version construite, CSS et JS inlinés.

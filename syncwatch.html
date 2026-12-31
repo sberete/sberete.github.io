@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SyncWatch, en coupe — Salim Berete</title>
-<meta name="description" content="SyncWatch démonté couche par couche : vue, temps réel, API, données. Plateforme de visionnage synchronisé, projet de fin de cursus à 42.">
+<meta name="description" content="Je démonte SyncWatch couche par couche : vue, temps réel, API, données. Plateforme de visionnage synchronisé, mon projet de fin de cursus à 42.">
 <meta name="theme-color" content="#efe9de">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23efe9de'/><rect x='7' y='7' width='18' height='18' fill='none' stroke='%23cf3a1c' stroke-width='2'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@300;400;500&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet">
@@ -208,7 +208,7 @@ h1 em{font-style:italic}
     <div class="p-left">
       <p class="k">SyncWatch — démonté</p>
       <h1>Le système,<br><em>en coupe.</em></h1>
-      <p class="p-intro">SyncWatch se lit de haut en bas : ce qu'on voit, ce qui circule, ce qui répond, ce qui reste. Quatre couches, un seul état partagé.</p>
+      <p class="p-intro">Je lis SyncWatch de haut en bas : ce que je vois, ce qui circule, ce qui répond, ce qui reste. Quatre couches, un seul état partagé.</p>
 
       <p class="stack-cap">vue · temps réel · api · données</p>
       <div class="stack" id="stack">
@@ -298,13 +298,13 @@ h1 em{font-style:italic}
     <aside class="p-right">
       <div class="h">Fiche</div>
       <div class="row"><span>Projet</span><b>SyncWatch</b></div>
-      <div class="row"><span>Rôle</span><b>auteur principal</b></div>
+      <div class="row"><span>Mon rôle</span><b>auteur principal</b></div>
       <div class="row"><span>Contexte</span><b>42 — ft_transcendence</b></div>
       <div class="row"><span>Pile</span><b>Rust · WebSocket<br>Vue · PostgreSQL</b></div>
       <div class="row"><span>Année</span><b>2026</b></div>
       <div class="row"><span>Dépôt</span><b><a href="https://github.com/sberete/SyncWatch" target="_blank" rel="noopener">github.com/sberete/SyncWatch</a></b></div>
 
-      <p class="note">Le principe : l'état d'une salle est <b>partagé</b>, pas recopié. Quand quelqu'un met en pause, tout le monde s'arrête au même endroit.</p>
+      <p class="note">Le principe : l'état d'une salle est <b>partagé</b>, pas recopié. Quand je mets en pause, tout le monde s'arrête au même endroit.</p>
 
       <div class="cta">
         <a href="https://github.com/sberete/SyncWatch" target="_blank" rel="noopener">ouvrir le dépôt →</a>
@@ -325,7 +325,7 @@ h1 em{font-style:italic}
           <div class="stack-line">le lecteur, le chat, les amis</div>
         </div>
         <div class="tech">Vue 3</div>
-        <p>Tout ce que l'utilisateur touche : le lecteur vidéo, le chat de la salle, la liste d'amis, les notifications. L'interface affiche un état qu'elle ne décide pas.</p>
+        <p>Ce que je touche dans l'application : le lecteur vidéo, le chat de la salle, la liste d'amis, les notifications. L'interface affiche un état qu'elle ne décide pas.</p>
       </article>
 
       <article class="layer" data-layer="02">
@@ -345,7 +345,7 @@ h1 em{font-style:italic}
           <div class="stack-line">ce qui décide</div>
         </div>
         <div class="tech">Rust</div>
-        <p>Comptes (mot de passe, Google, GitHub), catalogue, amis, recommandations, CinéBot. Le serveur ne stocke ni ne relaie aucune vidéo : il donne un lien vers la source.</p>
+        <p>Comptes (mot de passe, Google, GitHub), catalogue, amis, recommandations, CinéBot. Mon serveur ne stocke ni ne relaie aucune vidéo : il donne un lien vers la source.</p>
       </article>
 
       <article class="layer" data-layer="04">
@@ -361,21 +361,21 @@ h1 em{font-style:italic}
   </section>
 
   <section class="p-section">
-    <h2>Ce qu'il fait vraiment.</h2>
+    <h2>Ce que SyncWatch fait vraiment.</h2>
     <p class="sub">repris du README du dépôt</p>
     <ul class="facts">
       <li>Salles de visionnage synchronisées : lecture, pause et déplacement partagés, avec correction de dérive.</li>
       <li>Chat en temps réel dans chaque salle, sur WebSocket.</li>
-      <li>Catalogue agrégé en direct depuis l'Internet Archive et PeerTube, en MP4 et HLS. Le site n'héberge aucune vidéo.</li>
+      <li>Catalogue agrégé en direct depuis l'Internet Archive et PeerTube, en MP4 et HLS. Mon site n'héberge aucune vidéo.</li>
       <li>Couche sociale : demandes d'amis, statuts en ligne, notifications.</li>
-      <li>CinéBot : on décrit ce qu'on a envie de voir, il propose trois films du catalogue et dit pourquoi.</li>
+      <li>CinéBot : je décris ce que j'ai envie de voir, et il me propose trois films du catalogue, avec la raison.</li>
       <li>Français et anglais, pages légales, et un jeu d'en-têtes de sécurité sur chaque réponse.</li>
     </ul>
   </section>
 
   <section class="p-section">
     <h2>Crédits.</h2>
-    <p class="credits">Projet du cursus 42 (<em>ft_transcendence</em>), dont Salim est l'auteur principal. Les crédits complets et le détail des modules sont dans le <a href="https://github.com/sberete/SyncWatch" target="_blank" rel="noopener">README du dépôt</a>. Cette page est une coupe statique : elle décrit l'architecture, elle n'héberge pas de démo en ligne.</p>
+    <p class="credits">Mon projet de fin de cursus à 42 (<em>ft_transcendence</em>) : j'en suis l'auteur principal. Les crédits complets et le détail des modules sont dans le <a href="https://github.com/sberete/SyncWatch" target="_blank" rel="noopener">README du dépôt</a>. Cette page est une coupe statique : elle décrit l'architecture, elle n'héberge pas de démo en ligne.</p>
   </section>
 
 </main>

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quatre versions du portfolio · Salim Berete</title>
+<meta name="description" content="Comparer quatre directions visuelles pour la page d'accueil du portfolio.">
+<meta name="theme-color" content="#050e16">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23050e16'/><circle cx='16' cy='16' r='5' fill='%236ef2ff'/></svg>">
+<style>
+:root{
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:"Space Grotesk",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --serif:"Instrument Serif",Georgia,serif;
+  --ink:#eaf6ff; --dim:#a9c6d6; --acc:#6ef2ff; --coral:#ff8a5c; --bg:#050e16;
+  --rule:rgba(110,242,255,.16);
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:300;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+h1,h2,p{margin:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(28px,6vh,70px) clamp(18px,4vw,48px) 80px}
+.kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--acc)}
+h1{font-size:clamp(34px,6vw,66px);font-weight:300;letter-spacing:-.03em;line-height:1;margin-top:16px}
+h1 em{font-family:var(--serif);font-style:italic;font-weight:400}
+.intro{max-width:52ch;margin-top:20px;color:var(--dim);font-size:15px;line-height:1.7}
+.note{margin-top:14px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--coral)}
+
+.cards{margin-top:clamp(30px,5vh,52px);border-top:1px solid var(--rule)}
+.card{display:grid;grid-template-columns:64px minmax(0,1.1fr) minmax(0,1fr) auto;gap:10px 26px;align-items:center;
+  padding:clamp(20px,2.6vw,30px) 0;border-bottom:1px solid var(--rule);transition:padding-left .2s,background .2s}
+.card:hover{padding-left:10px;background:rgba(110,242,255,.04)}
+.card .n{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--dim)}
+.card h2{font-size:clamp(22px,2.4vw,30px);font-weight:300;letter-spacing:-.02em}
+.card .swatch{width:56px;height:56px;border-radius:2px;grid-row:1;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.card p{color:#c8dde9;font-size:14px;line-height:1.6;max-width:52ch}
+.card .go{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--acc);white-space:nowrap}
+.card:hover .go{color:#fff}
+@media (max-width:820px){
+  .card{grid-template-columns:44px minmax(0,1fr);}
+  .card p{grid-column:2}
+  .card .go{grid-column:2;justify-self:start;margin-top:6px}
+  .card .swatch{width:40px;height:40px}
+}
+.sw-actuel{background:radial-gradient(120% 120% at 30% 25%,rgba(110,242,255,.55),rgba(5,14,22,0) 62%),linear-gradient(160deg,#0e3346,#050b12)}
+.sw-calme{background:linear-gradient(160deg,#123549,#08131c);border:1px solid rgba(110,242,255,.45)}
+.sw-galerie{background:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 1px,transparent 1px 5px),linear-gradient(140deg,#1b4a63,#2a1a2e 70%,#3a1d16)}
+.sw-editoriale{background:#f2ece1;border:1px solid rgba(201,58,32,.5)}
+
+footer{margin-top:clamp(30px,6vh,60px);font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:#8fa9b8}
+footer a:hover{color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">portfolio · à comparer</p>
+  <h1>Quatre <em>versions</em></h1>
+  <p class="intro">La version en ligne reste en place : ces pages sont des maquettes, à ouvrir l'une après l'autre pour voir ce qui change. Les projets et les textes sont les mêmes partout, seule la mise en scène change.</p>
+  <p class="note">rien n'est remplacé · le site actuel reste en ligne</p>
+
+  <div class="cards">
+    <a class="card" href="index.html">
+      <div class="swatch sw-actuel" aria-hidden="true"></div>
+      <div><div class="n">01</div><h2>Plongée (en ligne)</h2></div>
+      <p>La version actuelle : une fractale animée derrière le texte, une descente d'un projet à l'autre au scroll.</p>
+      <div class="go">Voir →</div>
+    </a>
+
+    <a class="card" href="variante-calme.html">
+      <div class="swatch sw-calme" aria-hidden="true"></div>
+      <div><div class="n">02</div><h2>Calme</h2></div>
+      <p>Même univers, même fractale, mais fixe, floue et très discrète : le texte passe devant. Une seule page, tout se lit d'un coup.</p>
+      <div class="go">Voir →</div>
+    </a>
+
+    <a class="card" href="variante-galerie.html">
+      <div class="swatch sw-galerie" aria-hidden="true"></div>
+      <div><div class="n">03</div><h2>Galerie</h2></div>
+      <p>Les six projets comme les titres d'une sélection de jeux : des vignettes, un curseur qui se déplace aux flèches, Entrée pour ouvrir.</p>
+      <div class="go">Voir →</div>
+    </a>
+
+    <a class="card" href="variante-editoriale.html">
+      <div class="swatch sw-editoriale" aria-hidden="true"></div>
+      <div><div class="n">04</div><h2>Éditoriale</h2></div>
+      <p>Papier clair, grande typographie, index des projets : la version la plus sobre, celle qui met les mots et les dépôts devant.</p>
+      <div class="go">Voir →</div>
+    </a>
+  </div>
+
+  <footer>Salim Berete · 42 · 2026 · <a href="mailto:salimberete.dev@gmail.com">salimberete.dev@gmail.com</a></footer>
+</div>
+</body>
+</html>

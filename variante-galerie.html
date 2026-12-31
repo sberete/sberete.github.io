@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Variante galerie · Salim Berete</title>
+<meta name="description" content="Version galerie : les six projets présentés comme les titres d'une sélection de jeux vidéo.">
+<meta name="theme-color" content="#04070d">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2304070d'/><rect x='8' y='11' width='16' height='10' fill='none' stroke='%236ef2ff' stroke-width='2'/></svg>">
+<style>
+:root{
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:"Space Grotesk",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --serif:"Instrument Serif",Georgia,serif;
+  --ink:#eaf6ff; --dim:#93b0c1; --acc:#6ef2ff; --coral:#ff8a5c;
+  --bg:#04070d;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:
+   radial-gradient(90% 60% at 50% -10%,rgba(110,242,255,.10),rgba(4,7,13,0) 60%),
+   radial-gradient(60% 50% at 100% 110%,rgba(255,138,92,.08),rgba(4,7,13,0) 60%),
+   var(--bg);
+  color:var(--ink);font-family:var(--sans);font-weight:300;-webkit-font-smoothing:antialiased;
+  min-height:100svh;display:flex;flex-direction:column}
+a{color:inherit;text-decoration:none}
+h1,h2,p,ul{margin:0}
+ul{padding:0;list-style:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:12px;top:12px;background:#fff;color:#000;padding:10px 16px;z-index:99}
+
+.bar{display:flex;align-items:center;justify-content:space-between;gap:18px;
+  padding:20px clamp(16px,3.4vw,44px);border-bottom:1px solid rgba(110,242,255,.14);
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
+.bar .brand{display:flex;align-items:center;gap:12px;color:var(--ink)}
+.bar .brand b{font-weight:400;letter-spacing:.24em}
+.bar .dot{width:7px;height:7px;background:var(--coral);box-shadow:0 0 14px rgba(255,138,92,.9)}
+.bar nav{display:flex;gap:22px}
+.bar nav a:hover{color:var(--acc)}
+
+main{flex:1;padding:clamp(20px,3.4vw,42px) clamp(16px,3.4vw,44px) 116px}
+.title{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:26px}
+.title h1{font-size:clamp(30px,5vw,58px);font-weight:300;letter-spacing:-.03em;line-height:1}
+.title h1 em{font-family:var(--serif);font-style:italic;font-weight:400}
+.title .meta{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);text-align:right}
+.title .meta b{display:block;color:var(--acc);font-weight:400;margin-bottom:6px}
+
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.6vw,22px)}
+@media (max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+.tile{position:relative;display:block;aspect-ratio:4/3;overflow:hidden;
+  border:1px solid rgba(110,242,255,.18);background:#071018;
+  transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.tile .art{position:absolute;inset:0;
+  background:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 4px),
+    radial-gradient(120% 90% at 18% 8%,var(--h1),transparent 62%),
+    radial-gradient(90% 90% at 92% 96%,var(--h2),transparent 60%),
+    linear-gradient(160deg,#08131c,#050b12);
+  transition:transform .4s ease,filter .3s ease}
+.tile .num{position:absolute;left:14px;top:12px;font-family:var(--mono);font-size:10px;
+  letter-spacing:.24em;color:rgba(234,246,255,.62)}
+.tile .mark{position:absolute;right:18px;top:50%;transform:translateY(-58%);font-family:var(--serif);font-style:italic;
+  font-size:clamp(64px,7.4vw,104px);line-height:1;color:rgba(234,246,255,.14);letter-spacing:-.02em}
+.tile .body{position:absolute;left:0;right:0;bottom:0;padding:14px 16px 15px;
+  background:linear-gradient(180deg,rgba(4,7,13,0),rgba(4,7,13,.86) 46%,rgba(4,7,13,.96))}
+.tile h2{font-size:clamp(19px,1.9vw,24px);font-weight:300;letter-spacing:-.01em}
+.tile .role{font-family:var(--mono);font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--coral);margin-top:5px}
+.tile .tags{margin-top:9px;display:flex;flex-wrap:wrap;gap:6px}
+.tile .tags span{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--dim);border:1px solid rgba(147,176,193,.26);padding:3px 6px}
+.tile .enter{position:absolute;inset:auto 14px 14px auto;font-family:var(--mono);font-size:9.5px;
+  letter-spacing:.2em;text-transform:uppercase;color:var(--acc);opacity:0;transform:translateY(4px);
+  transition:opacity .2s,transform .2s}
+.tile .corner{position:absolute;width:10px;height:10px;border:1px solid rgba(110,242,255,.55);opacity:0;transition:opacity .2s}
+.tile .corner.a{left:8px;top:8px;border-right:0;border-bottom:0}
+.tile .corner.b{right:8px;top:8px;border-left:0;border-bottom:0}
+.tile .corner.c{left:8px;bottom:8px;border-right:0;border-top:0}
+.tile .corner.d{right:8px;bottom:8px;border-left:0;border-top:0}
+
+.tile:hover,.tile.sel{transform:translateY(-3px);border-color:rgba(110,242,255,.62);
+  box-shadow:0 18px 44px rgba(0,0,0,.45),0 0 0 1px rgba(110,242,255,.18) inset}
+.tile:hover .art,.tile.sel .art{transform:scale(1.03);filter:saturate(1.1)}
+.tile:hover .enter,.tile.sel .enter{opacity:1;transform:none}
+.tile:hover .corner,.tile.sel .corner{opacity:1}
+.tile:hover .mark,.tile.sel .mark{color:rgba(234,246,255,.17)}
+.tile.sel::after{content:"SÉLECTION";position:absolute;left:14px;top:12px;
+  font-family:var(--mono);font-size:9px;letter-spacing:.22em;color:#04070d;background:var(--acc);padding:3px 6px}
+.tile.sel .num{opacity:0}
+
+.pad{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:12px clamp(16px,3.4vw,44px);border-top:1px solid rgba(110,242,255,.14);
+  background:rgba(4,7,13,.92);backdrop-filter:blur(8px);
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.pad .keys{display:flex;gap:14px;flex-wrap:wrap}
+.pad kbd{border:1px solid rgba(147,176,193,.35);padding:2px 6px;color:var(--ink);font:inherit}
+.pad a{color:var(--acc)}
+@media (max-width:620px){
+  .pad{font-size:9px;letter-spacing:.14em}
+  .pad .keys{display:none}
+  main{padding-bottom:70px}
+  .bar{padding:14px 16px;font-size:9px;letter-spacing:.14em;gap:10px}
+  .bar .brand{gap:8px}
+  .bar .brand b{white-space:nowrap}
+  .bar .brand span{display:none}
+  .bar nav{gap:12px}
+  .title h1{font-size:clamp(26px,8vw,34px)}
+  .title .meta{text-align:left;font-size:9px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#selection">Aller à la sélection</a>
+
+<div class="bar">
+  <div class="brand"><span class="dot"></span><b>Salim Berete</b><span style="opacity:.6">systèmes &amp; temps réel</span></div>
+  <nav aria-label="Liens">
+    <a href="mailto:salimberete.dev@gmail.com">contact</a>
+    <a href="variantes.html">autres variantes</a>
+  </nav>
+</div>
+
+<main id="selection">
+  <div class="title">
+    <h1>Sélection <em>2026</em></h1>
+    <div class="meta"><b>06 titres</b>42 · du produit à la machine</div>
+  </div>
+
+  <ul class="grid" id="grid">
+    <li><a class="tile" href="syncwatch.html" style="--h1:rgba(110,242,255,.38);--h2:rgba(255,138,92,.28)">
+      <div class="art"></div>
+      <div class="num">01</div><div class="mark">S</div>
+      <div class="corner a"></div><div class="corner b"></div><div class="corner c"></div><div class="corner d"></div>
+      <div class="body"><h2>SyncWatch</h2><div class="role">produit · temps réel</div>
+        <div class="tags"><span>Rust</span><span>WebSocket</span><span>Vue</span><span>PostgreSQL</span></div></div>
+      <div class="enter">Entrer →</div>
+    </a></li>
+
+    <li><a class="tile" href="webserv.html" style="--h1:rgba(140,190,255,.34);--h2:rgba(110,242,255,.26)">
+      <div class="art"></div>
+      <div class="num">02</div><div class="mark">w</div>
+      <div class="corner a"></div><div class="corner b"></div><div class="corner c"></div><div class="corner d"></div>
+      <div class="body"><h2>webserv</h2><div class="role">protocole · réseau</div>
+        <div class="tags"><span>C++98</span><span>HTTP/1.1</span><span>CGI</span></div></div>
+      <div class="enter">Entrer →</div>
+    </a></li>
+
+    <li><a class="tile" href="minishell.html" style="--h1:rgba(110,242,255,.30);--h2:rgba(120,255,214,.24)">
+      <div class="art"></div>
+      <div class="num">03</div><div class="mark">$</div>
+      <div class="corner a"></div><div class="corner b"></div><div class="corner c"></div><div class="corner d"></div>
+      <div class="body"><h2>minishell</h2><div class="role">shell · jouable</div>
+        <div class="tags"><span>C</span><span>POSIX</span><span>readline</span></div></div>
+      <div class="enter">Entrer →</div>
+    </a></li>
+
+    <li><a class="tile" href="cub3d.html" style="--h1:rgba(255,138,92,.32);--h2:rgba(110,242,255,.24)">
+      <div class="art"></div>
+      <div class="num">04</div><div class="mark">c</div>
+      <div class="corner a"></div><div class="corner b"></div><div class="corner c"></div><div class="corner d"></div>
+      <div class="body"><h2>cub3d</h2><div class="role">rendu · 3D</div>
+        <div class="tags"><span>C</span><span>raycasting</span><span>MiniLibX</span></div></div>
+      <div class="enter">Entrer →</div>
+    </a></li>
+
+    <li><a class="tile" href="fractol.html" style="--h1:rgba(190,140,255,.30);--h2:rgba(110,242,255,.26)">
+      <div class="art"></div>
+      <div class="num">05</div><div class="mark">ƒ</div>
+      <div class="corner a"></div><div class="corner b"></div><div class="corner c"></div><div class="corner d"></div>
+      <div class="body"><h2>fract-ol</h2><div class="role">calcul · image</div>
+        <div class="tags"><span>C</span><span>MiniLibX</span><span>fractales</span></div></div>
+      <div class="enter">Entrer →</div>
+    </a></li>
+
+    <li><a class="tile" href="inception.html" style="--h1:rgba(255,180,120,.28);--h2:rgba(110,242,255,.22)">
+      <div class="art"></div>
+      <div class="num">06</div><div class="mark">I</div>
+      <div class="corner a"></div><div class="corner b"></div><div class="corner c"></div><div class="corner d"></div>
+      <div class="body"><h2>Inception</h2><div class="role">machine · conteneurs</div>
+        <div class="tags"><span>Docker</span><span>NGINX</span><span>TLS</span></div></div>
+      <div class="enter">Entrer →</div>
+    </a></li>
+  </ul>
+</main>
+
+<div class="pad">
+  <div class="keys"><span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> naviguer</span><span><kbd>↵</kbd> entrer</span><span><kbd>échap</kbd> libérer</span></div>
+  <div>stage printemps 2027 · <a href="mailto:salimberete.dev@gmail.com">salimberete.dev@gmail.com</a></div>
+</div>
+
+<script>
+(function(){
+  var tiles = [].slice.call(document.querySelectorAll('.tile'));
+  var i = -1;
+  function select(n){
+    if (i > -1 && tiles[i]) tiles[i].classList.remove('sel');
+    i = (n + tiles.length) % tiles.length;
+    tiles[i].classList.add('sel');
+  }
+  document.addEventListener('keydown', function(e){
+    var k = e.key;
+    if (k === 'ArrowRight' || k === 'ArrowDown'){ e.preventDefault(); select(i + 1); }
+    else if (k === 'ArrowLeft' || k === 'ArrowUp'){ e.preventDefault(); select(i - 1); }
+    else if (k === 'Enter' && i > -1){ tiles[i].click(); }
+    else if (k === 'Escape'){ if (tiles[i]) tiles[i].classList.remove('sel'); i = -1; }
+  });
+  tiles.forEach(function(t, n){
+    t.addEventListener('mouseenter', function(){
+      if (i > -1 && tiles[i]) tiles[i].classList.remove('sel');
+      i = n; t.classList.add('sel');
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -315,7 +315,7 @@ h1 em{font-style:italic;color:var(--acc)}
       <div class="row"><span>Mon rôle</span><b>moteur et rendu</b></div>
       <div class="row"><span>Contexte</span><b>42 — cub3d</b></div>
       <div class="row"><span>Pile</span><b>C · MiniLibX<br>raycasting</b></div>
-      <div class="row"><span>Année</span><b>2026</b></div>
+      <div class="row"><span>Année</span><b>2025 — 2026</b></div>
       <div class="row"><span>Dépôt</span><b><a href="https://github.com/sberete/cub3d" target="_blank" rel="noopener">github.com/sberete/cub3d</a></b></div>
 
       <p class="note">Un rayon par colonne de pixels : la distance donne la hauteur du mur, l'orientation donne la texture à échantillonner.</p>
@@ -339,7 +339,7 @@ h1 em{font-style:italic;color:var(--acc)}
           <div class="stack-line">le .cub, validé avant tout</div>
         </div>
         <div class="tech">parsing</div>
-        <p>Quatre textures en .xpm, une couleur de sol, une de plafond, une grille de murs et de portes, un point de départ unique. Une carte invalide affiche un message sur stderr et sort avec le code 1, sans jamais ouvrir de fenêtre.</p>
+        <p>Quatre textures en .xpm, une couleur de sol, une de plafond, une grille de murs et de portes, un point de départ unique. Une carte invalide affiche un message sur stderr et quitte, sans jamais ouvrir de fenêtre.</p>
       </article>
       <article class="layer" data-layer="02">
         <div class="num">02</div>
@@ -381,7 +381,7 @@ h1 em{font-style:italic;color:var(--acc)}
       <li>Une texture différente par orientation de mur.</li>
       <li>Portes (D) qui s'ouvrent et se ferment avec une animation.</li>
       <li>Collisions, visée à la souris, minimap dans un coin.</li>
-      <li>Toute entrée invalide affiche un message sur stderr et sort avec le code 1.</li>
+      <li>Toute entrée invalide affiche un message sur stderr et quitte.</li>
       <li>Contrôles : W/S, A/D, flèches, souris, E pour les portes, Échap pour quitter.</li>
       <li>Compilé pour Linux et macOS : le Makefile détecte le système et la MiniLibX correspondante.</li>
 

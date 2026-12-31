@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Variante sobre · Salim Berete</title>
+<meta name="description" content="Version sobre : typographie seule, aucune image. Les six projets en liste.">
+<meta name="theme-color" content="#0a0a0b">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230a0a0b'/><rect x='7' y='15' width='18' height='2' fill='%23e8e4dc'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0b; --ink:#ece8e0; --dim:#8c8880; --line:rgba(236,232,224,.14);
+  --sans:"Space Grotesk",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --serif:"Instrument Serif",Georgia,serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:300;
+  font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:1px solid var(--ink);outline-offset:4px}
+.wrap{max-width:940px;margin:0 auto;padding:0 clamp(20px,5vw,48px)}
+
+header{border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:20px;
+  padding:22px 0;font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.top b{color:var(--ink);font-weight:500}
+.top a:hover{color:var(--ink)}
+
+.hero{padding:clamp(64px,12vh,132px) 0 clamp(48px,7vh,84px)}
+.hero .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin:0 0 26px}
+h1{margin:0;font-weight:400;font-size:clamp(30px,5.4vw,58px);line-height:1.14;letter-spacing:-.015em;max-width:22ch}
+h1 em{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:0}
+.hero p.lede{margin:30px 0 0;max-width:56ch;color:#c9c5bc;font-size:clamp(15px,1.5vw,17px)}
+
+.list{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:44px 1fr 200px 84px;gap:20px;align-items:baseline;
+  padding:26px 0;border-bottom:1px solid var(--line);transition:background .18s,padding-left .18s}
+.row:hover{background:rgba(236,232,224,.035);padding-left:10px}
+.row .n{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.1em}
+.row h2{margin:0;font-weight:400;font-size:clamp(20px,2.4vw,26px);letter-spacing:-.01em}
+.row h2 span{display:block;font-family:var(--sans);font-weight:300;font-size:13.5px;color:var(--dim);margin-top:6px;letter-spacing:0}
+.row .stack{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.04em}
+.row .year{font-family:var(--mono);font-size:11px;color:var(--dim);text-align:right;letter-spacing:.04em}
+.row:hover h2{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+
+footer{margin-top:clamp(56px,9vh,110px);padding:34px 0 60px;border-top:1px solid var(--line);
+  display:flex;flex-wrap:wrap;gap:18px 34px;align-items:baseline;justify-content:space-between;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+footer a:hover{color:var(--ink)}
+
+@media (max-width:720px){
+  .row{grid-template-columns:34px 1fr;gap:14px 14px;padding:22px 0}
+  .row .stack{grid-column:2;font-size:10.5px}
+  .row .year{grid-column:2;text-align:left;font-size:10.5px}
+  .row:hover{padding-left:0;background:none}
+  h1{max-width:100%}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top">
+      <div><b>Salim Berete</b> · ingénieur logiciel · Paris</div>
+      <div><a href="variantes.html">autres variantes</a> · <a href="index.html">site actuel</a></div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <p class="kicker">Six projets · 2025 — 2026</p>
+    <h1>J'écris des systèmes, puis je les montre. <em>Sans décor.</em></h1>
+    <p class="lede">Du protocole HTTP au rendu 3D, en passant par un shell et un serveur de synchronisation temps réel. Chaque projet ci-dessous se visite : le code, les choix techniques, et ce que j'y ai appris.</p>
+  </section>
+
+  <main class="list">
+    <a class="row" href="syncwatch.html">
+      <span class="n">01</span>
+      <h2>SyncWatch<span>Un visionnage vidéo synchronisé entre plusieurs personnes, en temps réel.</span></h2>
+      <span class="stack">Rust · WebSocket · Vue</span>
+      <span class="year">2026</span>
+    </a>
+    <a class="row" href="webserv.html">
+      <span class="n">02</span>
+      <h2>webserv<span>Un serveur HTTP/1.1 écrit à la main, compatible navigateur.</span></h2>
+      <span class="stack">C++98 · sockets · CGI</span>
+      <span class="year">2026</span>
+    </a>
+    <a class="row" href="minishell.html">
+      <span class="n">03</span>
+      <h2>minishell<span>Un shell POSIX, compilé ici et jouable dans la page.</span></h2>
+      <span class="stack">C · POSIX · readline</span>
+      <span class="year">2026</span>
+    </a>
+    <a class="row" href="cub3d.html">
+      <span class="n">04</span>
+      <h2>cub3d<span>Un moteur de rendu 3D par raycasting, dans l'esprit des années 90.</span></h2>
+      <span class="stack">C · raycasting · MiniLibX</span>
+      <span class="year">2026</span>
+    </a>
+    <a class="row" href="fractol.html">
+      <span class="n">05</span>
+      <h2>fract-ol<span>Exploration de fractales, du zoom infini au rendu temps réel.</span></h2>
+      <span class="stack">C · MiniLibX</span>
+      <span class="year">2026</span>
+    </a>
+    <a class="row" href="inception.html">
+      <span class="n">06</span>
+      <h2>Inception<span>Une infrastructure conteneurisée complète, en TLS.</span></h2>
+      <span class="stack">Docker · NGINX · TLS</span>
+      <span class="year">2026</span>
+    </a>
+  </main>
+
+  <footer>
+    <div><a href="mailto:salimberete.dev@gmail.com">salimberete.dev@gmail.com</a></div>
+    <div><a href="https://www.linkedin.com/in/salim-berete/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/sberete" target="_blank" rel="noopener">GitHub</a></div>
+    <div><a href="index.html">Retour au site</a></div>
+  </footer>
+</div>
+</body>
+</html>

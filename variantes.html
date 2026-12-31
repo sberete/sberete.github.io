@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quatre versions du portfolio · Salim Berete</title>
-<meta name="description" content="Comparer quatre directions visuelles pour la page d'accueil du portfolio.">
+<title>Sept versions du portfolio · Salim Berete</title>
+<meta name="description" content="Comparer sept directions visuelles pour la page d'accueil du portfolio.">
 <meta name="theme-color" content="#050e16">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23050e16'/><circle cx='16' cy='16' r='5' fill='%236ef2ff'/></svg>">
 <style>
@@ -33,6 +33,8 @@ h1 em{font-family:var(--serif);font-style:italic;font-weight:400}
 .card:hover{padding-left:10px;background:rgba(110,242,255,.04)}
 .card .n{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--dim)}
 .card h2{font-size:clamp(22px,2.4vw,30px);font-weight:300;letter-spacing:-.02em}
+.card h2 small{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--acc);margin-top:8px;font-weight:400}
 .card .swatch{width:56px;height:56px;border-radius:2px;grid-row:1;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .card p{color:#c8dde9;font-size:14px;line-height:1.6;max-width:52ch}
 .card .go{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--acc);white-space:nowrap}
@@ -45,8 +47,20 @@ h1 em{font-family:var(--serif);font-style:italic;font-weight:400}
 }
 .sw-actuel{background:radial-gradient(120% 120% at 30% 25%,rgba(110,242,255,.55),rgba(5,14,22,0) 62%),linear-gradient(160deg,#0e3346,#050b12)}
 .sw-calme{background:linear-gradient(160deg,#123549,#08131c);border:1px solid rgba(110,242,255,.45)}
+.sw-g3d{background:
+  linear-gradient(90deg,transparent 48.6%,rgba(110,242,255,.5) 49%,rgba(110,242,255,.5) 51%,transparent 51.4%),
+  repeating-linear-gradient(90deg,rgba(110,242,255,.12) 0 1px,transparent 1px 9px),
+  linear-gradient(180deg,#0b2231,#040a10)}
 .sw-galerie{background:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 1px,transparent 1px 5px),linear-gradient(140deg,#1b4a63,#2a1a2e 70%,#3a1d16)}
 .sw-editoriale{background:#f2ece1;border:1px solid rgba(201,58,32,.5)}
+.sw-sobre{background:#0a0a0b;border:1px solid rgba(236,232,224,.18);position:relative;overflow:hidden}
+.sw-sobre::after{content:"";position:absolute;left:12px;right:12px;top:50%;height:1px;background:rgba(236,232,224,.55)}
+.sw-carte{background:
+  radial-gradient(circle at 26% 30%,#6ef2ff 0 2.5px,transparent 3px),
+  radial-gradient(circle at 74% 34%,#6ef2ff 0 2.5px,transparent 3px),
+  radial-gradient(circle at 50% 76%,#6ef2ff 0 2.5px,transparent 3px),
+  linear-gradient(115deg,transparent 47.6%,rgba(110,242,255,.45) 48%,rgba(110,242,255,.45) 52%,transparent 52.4%),
+  #070d12}
 
 footer{margin-top:clamp(30px,6vh,60px);font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:#8fa9b8}
 footer a:hover{color:var(--acc)}
@@ -55,14 +69,14 @@ footer a:hover{color:var(--acc)}
 <body>
 <div class="wrap">
   <p class="kicker">portfolio · à comparer</p>
-  <h1>Quatre <em>versions</em></h1>
+  <h1>Sept <em>versions</em></h1>
   <p class="intro">La version en ligne reste en place : ces pages sont des maquettes, à ouvrir l'une après l'autre pour voir ce qui change. Les projets et les textes sont les mêmes partout, seule la mise en scène change.</p>
   <p class="note">rien n'est remplacé · le site actuel reste en ligne</p>
 
   <div class="cards">
     <a class="card" href="index.html">
       <div class="swatch sw-actuel" aria-hidden="true"></div>
-      <div><div class="n">01</div><h2>Plongée (en ligne)</h2></div>
+      <div><div class="n">01</div><h2>Plongée <small>en ligne</small></h2></div>
       <p>La version actuelle : une fractale animée derrière le texte, une descente d'un projet à l'autre au scroll.</p>
       <div class="go">Voir →</div>
     </a>
@@ -74,17 +88,38 @@ footer a:hover{color:var(--acc)}
       <div class="go">Voir →</div>
     </a>
 
+    <a class="card" href="variante-galerie-3d.html">
+      <div class="swatch sw-g3d" aria-hidden="true"></div>
+      <div><div class="n">03</div><h2>Galerie 3D <small>couloir cub3d</small></h2></div>
+      <p>Le couloir de cub3d : vous avancez dans un corridor, les six projets sont accrochés aux murs, E ouvre un cadre. ZQSD ou WASD, tactile sur téléphone.</p>
+      <div class="go">Voir →</div>
+    </a>
+
     <a class="card" href="variante-galerie.html">
       <div class="swatch sw-galerie" aria-hidden="true"></div>
-      <div><div class="n">03</div><h2>Galerie</h2></div>
+      <div><div class="n">04</div><h2>Galerie vignettes</h2></div>
       <p>Les six projets comme les titres d'une sélection de jeux : des vignettes, un curseur qui se déplace aux flèches, Entrée pour ouvrir.</p>
       <div class="go">Voir →</div>
     </a>
 
     <a class="card" href="variante-editoriale.html">
       <div class="swatch sw-editoriale" aria-hidden="true"></div>
-      <div><div class="n">04</div><h2>Éditoriale</h2></div>
-      <p>Papier clair, grande typographie, index des projets : la version la plus sobre, celle qui met les mots et les dépôts devant.</p>
+      <div><div class="n">05</div><h2>Éditoriale</h2></div>
+      <p>Papier clair, grande typographie, index des projets : la version qui met les mots et les dépôts devant.</p>
+      <div class="go">Voir →</div>
+    </a>
+
+    <a class="card" href="variante-sobre.html">
+      <div class="swatch sw-sobre" aria-hidden="true"></div>
+      <div><div class="n">06</div><h2>Sobre <small>sans aucune image</small></h2></div>
+      <p>Fond uni, pas une seule image : la typographie seule, une liste de six projets, des filets fins. La version la plus calme de toutes.</p>
+      <div class="go">Voir →</div>
+    </a>
+
+    <a class="card" href="variante-carte.html">
+      <div class="swatch sw-carte" aria-hidden="true"></div>
+      <div><div class="n">07</div><h2>Carte</h2></div>
+      <p>Les projets comme un plan : chaque point se relie à ceux qui l'ont nourri. Survolez-en un, ses liens s'allument.</p>
       <div class="go">Voir →</div>
     </a>
   </div>

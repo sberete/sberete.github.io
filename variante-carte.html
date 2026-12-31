@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Variante carte · Salim Berete</title>
+<meta name="description" content="Version carte : les six projets comme un plan, reliés par ce qu'ils partagent.">
+<meta name="theme-color" content="#070d12">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23070d12'/><circle cx='10' cy='10' r='2' fill='%23e6f1f7'/><circle cx='22' cy='20' r='2' fill='%23e6f1f7'/><line x1='10' y1='10' x2='22' y2='20' stroke='%236ef2ff' stroke-width='1'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070d12; --ink:#e6f1f7; --dim:#7f97a6; --acc:#6ef2ff; --line:rgba(230,241,247,.13);
+  --sans:"Space Grotesk",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --serif:"Instrument Serif",Georgia,serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:300;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 clamp(18px,4vw,44px);min-height:100%;display:flex;flex-direction:column}
+
+header{display:flex;align-items:baseline;justify-content:space-between;gap:18px;padding:22px 0 0;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+header b{color:var(--ink);font-weight:500}
+header a:hover{color:var(--acc)}
+
+.intro{padding:clamp(20px,3.6vh,40px) 0 clamp(6px,1.4vh,14px)}
+.intro .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--acc)}
+h1{margin:12px 0 0;font-weight:400;font-size:clamp(26px,4vw,44px);line-height:1.12;letter-spacing:-.02em;max-width:26ch}
+h1 em{font-family:var(--serif);font-style:italic}
+.intro p{margin:14px 0 0;color:var(--dim);font-size:14.5px;max-width:60ch;line-height:1.65}
+
+.map{position:relative;flex:1 1 auto;min-height:min(46vh,420px);margin:clamp(12px,2.4vh,26px) 0 0}
+.map svg.links{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.map svg.links line{stroke:rgba(110,242,255,.22);stroke-width:1;vector-effect:non-scaling-stroke;transition:stroke .25s,stroke-width .25s}
+.map.focus svg.links line{stroke:rgba(110,242,255,.08)}
+.map.focus svg.links line.hot{stroke:rgba(110,242,255,.75);stroke-width:1.4}
+
+.node{position:absolute;transform:translate(-50%,-50%);display:block;padding:10px 14px 10px 16px;
+  border:1px solid var(--line);background:rgba(7,13,18,.9);min-width:130px;
+  transition:border-color .22s,background .22s,opacity .22s,transform .22s}
+.node::before{content:"";position:absolute;left:-4px;top:50%;width:7px;height:7px;margin-top:-3.5px;
+  background:var(--acc);border-radius:50%;box-shadow:0 0 0 3px rgba(110,242,255,.14)}
+.node .nm{font-size:clamp(15px,1.7vw,19px);font-weight:400;letter-spacing:-.01em;display:block}
+.node .st{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-top:5px}
+.node:hover,.node:focus-visible{border-color:rgba(110,242,255,.7);background:#0b1822;transform:translate(-50%,-50%) scale(1.03)}
+.map.focus .node{opacity:.34}
+.map.focus .node.hot{opacity:1}
+
+.legend{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:baseline;justify-content:space-between;
+  border-top:1px solid var(--line);margin-top:auto;padding:16px 0 22px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.legend .hint b{color:var(--acc);font-weight:500}
+.legend a:hover{color:var(--acc)}
+
+@media (max-width:760px){
+  .map{min-height:0;margin-top:22px}
+  .map svg.links{display:none}
+  .node{position:static;transform:none;display:block;margin:0 0 10px;padding:13px 14px;
+    border-left:1px solid rgba(110,242,255,.35)}
+  .node:hover,.node:focus-visible{transform:none}
+  .node::before{left:-4px;top:24px}
+  .map.focus .node{opacity:1}
+  .intro{padding-bottom:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><b>Salim Berete</b> · plan</div>
+    <div><a href="variantes.html">autres variantes</a> · <a href="index.html">site actuel</a></div>
+  </header>
+
+  <div class="intro">
+    <p class="k">Six projets · une même trajectoire</p>
+    <h1>Ce que j'ai appris se <em>relie</em>.</h1>
+    <p>Du protocole au rendu, chaque projet reprend une brique du précédent. Chaque point relie un projet à ceux qui l'ont nourri. Ouvrez-en un pour le visiter.</p>
+  </div>
+
+  <div class="map" id="map">
+    <svg class="links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <line data-a="webserv" data-b="syncwatch" x1="20" y1="20" x2="47" y2="34"/>
+      <line data-a="minishell" data-b="webserv" x1="14" y1="62" x2="20" y2="20"/>
+      <line data-a="syncwatch" data-b="cub3d" x1="47" y1="34" x2="76" y2="22"/>
+      <line data-a="cub3d" data-b="fractol" x1="76" y1="22" x2="86" y2="64"/>
+      <line data-a="syncwatch" data-b="inception" x1="47" y1="34" x2="52" y2="80"/>
+      <line data-a="minishell" data-b="inception" x1="14" y1="62" x2="52" y2="80"/>
+      <line data-a="fractol" data-b="inception" x1="86" y1="64" x2="52" y2="80"/>
+    </svg>
+
+    <a class="node" href="webserv.html" data-id="webserv" style="left:20%;top:20%">
+      <span class="nm">webserv</span><span class="st">protocole · C++98</span>
+    </a>
+    <a class="node" href="minishell.html" data-id="minishell" style="left:14%;top:62%">
+      <span class="nm">minishell</span><span class="st">système · C</span>
+    </a>
+    <a class="node" href="syncwatch.html" data-id="syncwatch" style="left:47%;top:34%">
+      <span class="nm">SyncWatch</span><span class="st">temps réel · Rust</span>
+    </a>
+    <a class="node" href="cub3d.html" data-id="cub3d" style="left:76%;top:22%">
+      <span class="nm">cub3d</span><span class="st">rendu · C</span>
+    </a>
+    <a class="node" href="fractol.html" data-id="fractol" style="left:86%;top:64%">
+      <span class="nm">fract-ol</span><span class="st">image · C</span>
+    </a>
+    <a class="node" href="inception.html" data-id="inception" style="left:52%;top:80%">
+      <span class="nm">Inception</span><span class="st">infrastructure · Docker</span>
+    </a>
+  </div>
+
+  <div class="legend">
+    <div class="hint">Survolez <b>un point</b> · ouvrez-le pour visiter</div>
+    <div><a href="index.html">site actuel</a> · <a href="variantes.html">toutes les variantes</a></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var map = document.getElementById('map');
+  var nodes = [].slice.call(map.querySelectorAll('.node'));
+  var lines = [].slice.call(map.querySelectorAll('svg.links line'));
+  function on(el){
+    var id = el.getAttribute('data-id');
+    map.classList.add('focus');
+    nodes.forEach(function(n){ n.classList.toggle('hot', n === el); });
+    lines.forEach(function(l){
+      l.classList.toggle('hot', l.getAttribute('data-a') === id || l.getAttribute('data-b') === id);
+    });
+  }
+  function off(){
+    map.classList.remove('focus');
+    nodes.forEach(function(n){ n.classList.remove('hot'); });
+    lines.forEach(function(l){ l.classList.remove('hot'); });
+  }
+  nodes.forEach(function(n){
+    n.addEventListener('mouseenter', function(){ on(n); });
+    n.addEventListener('focus', function(){ on(n); });
+    n.addEventListener('mouseleave', off);
+    n.addEventListener('blur', off);
+  });
+})();
+</script>
+</body>
+</html>

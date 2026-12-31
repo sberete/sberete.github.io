@@ -244,6 +244,16 @@ h1 em{font-style:italic;color:var(--acc)}
   .term-hints button{font-size:10px;padding:6px 8px}
 }
 
+/* ---------- état du vrai binaire ---------- */
+#term-status{letter-spacing:.18em;text-transform:uppercase;font-size:9px;color:#8fa9b8;text-align:right}
+#term-status[data-state="loading"]{color:var(--acc)}
+#term-status[data-state="live"]{color:var(--acc2)}
+#term-status[data-state="error"]{color:#ff9c7a;text-transform:none;letter-spacing:.02em}
+.term-shell .term-out .sys{color:#8fa9b8}
+.term-line input{font-size:16px}
+.term-out pre.live{margin:0;font:inherit;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+.term-out pre.live::selection{background:rgba(110,242,255,.25)}
+
 </style>
 </head>
 <body class="paper">
@@ -423,10 +433,10 @@ h1 em{font-style:italic;color:var(--acc)}
     <h2>Essaie le shell.</h2>
     <p class="sub">dans ton navigateur, pas sur un serveur</p>
 
-    <div class="term-shell">
+    <div class="term-shell" id="term-shell">
       <div class="term-bar">
         <div><span class="term-dot"></span>minishell — bac à sable</div>
-        <div>4 étages · 7 builtins</div>
+        <div id="term-status" data-state="idle">démo JavaScript</div>
       </div>
       <div class="term-out" id="term-out"></div>
       <div class="term-line">
@@ -1154,6 +1164,237 @@ h1 em{font-style:italic;color:var(--acc)}
     boot();
   }
 })(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* MINISHELL RÉEL — charge v86 et le binaire compilé de Salim, à la demande.
+   La démo JavaScript reste utilisable pendant le chargement ; le vrai binaire
+   prend le relais quand il est prêt, sans effacer ce que le visiteur a tapé. */
+(function () {
+  'use strict';
+
+  var page = document.getElementById('term-shell');
+  if (!page) return;
+
+  var out = document.getElementById('term-out');
+  var statusEl = document.getElementById('term-status');
+  var hints = document.getElementById('term-hints');
+  var oldInput = document.getElementById('term-in');
+  if (!out || !oldInput) return;
+
+  var live = false;          // le vrai binaire a pris le relais
+  var booting = false;
+  var pending = '';          // texte déjà tapé par le visiteur, pas encore envoyé
+  var seen = '';
+  var queue = [];
+  var decoder = new TextDecoder();
+  var emulator = null;
+
+  function status(text, kind) {
+    if (!statusEl) return;
+    statusEl.textContent = text;
+    statusEl.setAttribute('data-state', kind || '');
+  }
+
+  var stream = null;
+  function append(text) {
+    if (!stream) {
+      stream = document.createElement('pre');
+      stream.className = 'live';
+      out.appendChild(stream);
+    }
+    stream.appendChild(document.createTextNode(text));
+    out.scrollTop = out.scrollHeight;
+  }
+
+  function line(text, cls) {
+    var div = document.createElement('div');
+    if (cls) div.className = cls;
+    div.textContent = text;
+    out.appendChild(div);
+    out.scrollTop = out.scrollHeight;
+  }
+
+  /* ---------- entrée : on envoie les octets au port série ---------- */
+  function send(text) {
+    if (!emulator || !text) return;
+    var bytes = new TextEncoder().encode(text);
+    // le FIFO de l'invité est petit : on envoie par petits paquets
+    for (var i = 0; i < bytes.length; i += 4) {
+      emulator.serial_send_bytes(0, bytes.slice(i, i + 4));
+    }
+  }
+
+  function sendPaced(text) {
+    // pour les commandes d'amorçage : un paquet toutes les 40 ms
+    var i = 0;
+    var timer = setInterval(function () {
+      if (i >= text.length) { clearInterval(timer); return; }
+      send(text.slice(i, i + 4));
+      i += 4;
+    }, 40);
+  }
+
+  function focusInput() {
+    var input = document.getElementById('term-live-in');
+    if (input) input.focus({ preventScroll: true });
+  }
+
+  function installLiveInput() {
+    var line = oldInput.parentNode;
+    var input = document.createElement('input');
+    input.id = 'term-live-in';
+    input.type = 'text';
+    input.autocomplete = 'off';
+    input.autocorrect = 'off';
+    input.autocapitalize = 'off';
+    input.spellcheck = false;
+    input.setAttribute('enterkeyhint', 'send');
+    input.setAttribute('aria-label', 'Commande à envoyer au vrai minishell');
+    oldInput.parentNode.replaceChild(input, oldInput);
+
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); send('\r'); return; }
+      if (e.key === 'Backspace') { e.preventDefault(); send('\x7f'); return; }
+      if (e.key === 'Tab') { e.preventDefault(); send('\t'); return; }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); send('\x1b[D'); return; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); send('\x1b[C'); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); send('\x1b[A'); return; }
+      if (e.key === 'ArrowDown') { e.preventDefault(); send('\x1b[B'); return; }
+      if (e.ctrlKey && (e.key === 'c' || e.key === 'C')) { e.preventDefault(); send('\x03'); return; }
+      if (e.ctrlKey && (e.key === 'l' || e.key === 'L')) { e.preventDefault(); send('\x0c'); return; }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key && e.key.length === 1) { e.preventDefault(); send(e.key); }
+    });
+
+    // claviers mobiles : saisie prédictive, collage, IME
+    input.addEventListener('input', function () {
+      var value = input.value;
+      if (!value) return;
+      send(value);
+      input.value = '';
+    });
+
+    input.addEventListener('focus', function () {
+      page.setAttribute('data-focused', 'true');
+    });
+    input.addEventListener('blur', function () {
+      page.removeAttribute('data-focused');
+    });
+
+    line.addEventListener('click', function (e) {
+      if (e.target.tagName !== 'INPUT') focusInput();
+    });
+
+    if (pending) {
+      input.value = pending;
+      pending = '';
+    }
+    focusInput();
+  }
+
+  /* ---------- relais ---------- */
+  function handOver() {
+    if (live) return;
+    live = true;
+    // ce que le visiteur était en train de taper dans la démo est conservé
+    pending = oldInput.value || '';
+    if (hints) hints.style.display = 'none';
+    var ps1 = document.getElementById('term-ps1');
+    if (ps1) ps1.textContent = '\u203a ';
+    append('\n\n— ton minishell compilé prend le relais : il tourne dans un Linux émulé, dans cette page —\n');
+    status('ton binaire, en direct', 'live');
+    installLiveInput();
+  }
+
+  /* ---------- démarrage ---------- */
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  async function gunzip(url) {
+    var res = await fetch(url);
+    if (!res.ok) throw new Error('initrd');
+    if (!('DecompressionStream' in window)) throw new Error('deflate');
+    return await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }
+
+  async function boot() {
+    if (booting) return;
+    booting = true;
+    try {
+      status('chargement de ton binaire (≈ 5 Mo)…', 'loading');
+      var initrd = await gunzip('assets/v86/initrd.bin.gz');
+      if (!window.V86) await loadScript('assets/v86/libv86.js');
+      status('démarrage du Linux émulé…', 'loading');
+
+      emulator = new window.V86({
+        wasm_path: 'assets/v86/v86.wasm',
+        bios: { url: 'assets/v86/seabios.bin' },
+        vga_bios: { url: 'assets/v86/vgabios.bin' },
+        bzimage: { url: 'assets/v86/bzimage.bin' },
+        initrd: { buffer: initrd },
+        cmdline: 'console=ttyS0 ramdisk_size=16384 root=/dev/ram0 rw quiet init=/bin/sh',
+        autostart: true,
+        memory_size: 128 * 1024 * 1024,
+        vga_memory_size: 2 * 1024 * 1024
+      });
+
+      var started = false;
+      emulator.add_listener('serial0-output-byte', function (byte) {
+        var ch = decoder.decode(new Uint8Array([byte]), { stream: true });
+        if (live) { append(ch); }
+        seen += ch;
+        if (seen.length > 400) seen = seen.slice(-400);
+        if (!live && /minishell > $/.test(seen)) { handOver(); return; }
+        // l'invité est prêt : on met le PATH puis on lance le binaire
+        if (!started && /\/ # $/.test(seen)) {
+          started = true;
+          status('lancement de ton minishell…', 'loading');
+          sendPaced('export PATH=/bin:/sbin:/usr/bin:/usr/sbin\n');
+          setTimeout(function () { sendPaced('/minishell\n'); }, 900);
+        }
+      });
+      // filet de sécurité : si le prompt n'est pas détecté, on bascule quand même
+      setTimeout(function () {
+        if (!live && emulator && emulator.is_running && emulator.is_running()) {
+          if (!/minishell > $/.test(seen)) handOver();
+        }
+      }, 26000);
+    } catch (err) {
+      booting = false;
+      status('le binaire réel n’a pas pu se charger ici — la démo ci-dessus reste utilisable', 'error');
+    }
+  }
+
+  function schedule() {
+    var conn = navigator.connection || {};
+    if (conn.saveData) {
+      status('économie de données : le binaire réel n’est pas chargé', 'idle');
+      return;
+    }
+    if (!('WebAssembly' in window)) {
+      status('ce navigateur ne peut pas exécuter le binaire réel', 'idle');
+      return;
+    }
+    status('démo JavaScript · ton binaire se charge en arrière-plan', 'idle');
+    var start = function () {
+      // on laisse la page respirer avant de télécharger 5 Mo
+      if ('requestIdleCallback' in window) requestIdleCallback(boot, { timeout: 4000 });
+      else setTimeout(boot, 1200);
+    };
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start);
+  }
+
+  schedule();
+})();
 
 </script>
 </body>

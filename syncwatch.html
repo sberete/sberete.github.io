@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SyncWatch, en coupe — Salim Berete</title>
+<meta name="description" content="SyncWatch démonté couche par couche : vue, temps réel, API, données. Plateforme de visionnage synchronisé, projet de fin de cursus à 42.">
+<meta name="theme-color" content="#efe9de">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23efe9de'/><rect x='7' y='7' width='18' height='18' fill='none' stroke='%23cf3a1c' stroke-width='2'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@300;400;500&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* base: reset, fonts, tokens shared by both pages */
+
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3,p,ul,ol,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+img,svg,canvas{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+:root{
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:"Space Grotesk",system-ui,-apple-system,"Helvetica Neue",sans-serif;
+  --serif:"Instrument Serif",Georgia,serif;
+
+  /* dark side (home) */
+  --ink:#eef6fb;
+  --dim:#9db4c4;
+  --acc:#8fe6ff;
+  --void:#04060a;
+
+  /* paper side (project pages) */
+  --paper:#efe9de;
+  --paper-ink:#16202b;
+  --paper-soft:#7c7466;
+  --paper-rule:#d5ccba;
+  --paper-acc:#cf3a1c;
+}
+
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.paper :focus-visible{outline-color:var(--paper-acc)}
+
+.skip{position:absolute;left:-9999px;top:0;z-index:99;background:#fff;color:#000;padding:10px 16px}
+.skip:focus{left:12px;top:12px}
+
+.mono{font-family:var(--mono)}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.26em;text-transform:uppercase}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+}
+
+/* LA COUPE — page projet */
+
+body.paper{
+  background:var(--paper);color:var(--paper-ink);font-family:var(--mono);
+  background-image:
+    linear-gradient(rgba(22,32,43,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(22,32,43,.045) 1px,transparent 1px);
+  background-size:32px 32px;
+}
+body.paper ::selection{background:rgba(207,58,28,.18)}
+
+/* ---------- top ---------- */
+.p-top{
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+  padding:0 clamp(18px,3vw,40px);height:64px;border-bottom:1px solid var(--paper-rule);
+  font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--paper-soft);
+}
+.p-top b{font-weight:400;color:var(--paper-ink)}
+.p-top .right{display:flex;gap:26px;align-items:center}
+.p-top a:hover,.p-top a:focus-visible{color:var(--paper-acc)}
+@media (max-width:720px){
+  .p-top{height:auto;padding:14px 18px;flex-wrap:wrap;gap:8px}
+  .p-top .right{gap:16px}
+}
+
+/* ---------- layout ---------- */
+.p-wrap{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,372px);
+  border-bottom:1px solid var(--paper-rule);
+}
+.p-left{padding:clamp(26px,3.4vw,44px) 0 clamp(20px,3vw,40px) clamp(18px,3vw,40px);min-width:0}
+.p-right{
+  border-left:1px solid var(--paper-rule);padding:clamp(26px,3.4vw,44px) clamp(18px,2.6vw,34px) clamp(20px,3vw,40px);
+  display:flex;flex-direction:column;
+}
+
+.k{font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--paper-acc);margin-bottom:14px}
+h1{
+  font-family:var(--serif);font-weight:400;font-size:clamp(44px,5.4vw,64px);
+  line-height:1.02;letter-spacing:-.02em;max-width:14ch;
+}
+h1 em{font-style:italic}
+.p-intro{font-size:12.5px;line-height:1.8;color:#4a4438;max-width:46ch;margin-top:20px}
+
+/* ---------- isometric stack ---------- */
+.stack-cap{display:none;font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--paper-soft);margin-top:22px}
+.stack{position:relative;margin:clamp(18px,2.4vw,34px) auto 0;max-width:720px}
+.stack svg{width:100%;height:auto;display:block;overflow:visible}
+.stack .plate{transition:opacity .25s ease}
+.stack g[data-layer]{cursor:pointer}
+.stack g[data-layer] .top{transition:fill .25s ease}
+.stack.has-active g[data-layer]:not(.is-active){opacity:.42}
+.stack g[data-layer].is-active .top{fill:#fffdf8}
+.stack g[data-layer]:hover .top{fill:#fffdf8}
+.stack .lbl{transition:fill .2s ease}
+.stack g[data-layer].is-active .lbl{fill:var(--paper-acc)}
+
+/* ---------- fiche ---------- */
+.p-right .h{
+  font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--paper-soft);
+  border-bottom:1px solid var(--paper-ink);padding-bottom:8px;margin-bottom:2px;
+}
+.row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--paper-rule);font-size:11px}
+.row span{color:var(--paper-soft);letter-spacing:.12em;text-transform:uppercase;font-size:9.5px;flex:0 0 auto}
+.row b{font-weight:400;text-align:right;line-height:1.5}
+.row b a{border-bottom:1px solid rgba(207,58,28,.4)}
+.row b a:hover,.row b a:focus-visible{color:var(--paper-acc)}
+.note{margin-top:22px;font-size:11px;line-height:1.8;color:#4a4438}
+.note b{color:var(--paper-acc);font-weight:400}
+.cta{
+  margin-top:auto;padding-top:18px;border-top:1px solid var(--paper-ink);
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  font-size:11px;letter-spacing:.06em;
+}
+.cta a{border-bottom:1px solid rgba(22,32,43,.25);padding-bottom:2px}
+.cta a:hover,.cta a:focus-visible{color:var(--paper-acc);border-bottom-color:var(--paper-acc)}
+
+/* ---------- layers list ---------- */
+.p-section{padding:clamp(36px,4.6vw,64px) clamp(18px,3vw,40px);border-bottom:1px solid var(--paper-rule)}
+.p-section > h2{
+  font-family:var(--serif);font-weight:400;font-size:clamp(26px,3vw,38px);line-height:1.1;letter-spacing:-.01em;
+  max-width:26ch;
+}
+.p-section .sub{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--paper-soft);margin-top:10px}
+
+.layers{margin-top:clamp(22px,3vw,38px);border-top:1px solid var(--paper-ink)}
+.layer{
+  display:grid;grid-template-columns:56px 1fr 200px;gap:18px;align-items:start;
+  padding:20px 0;border-bottom:1px solid var(--paper-rule);
+}
+.layer .num{font-size:10px;letter-spacing:.2em;color:var(--paper-acc);padding-top:4px}
+.layer h3{font-family:var(--sans);font-weight:500;font-size:17px;letter-spacing:.01em}
+.layer .stack-line{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--paper-soft);margin-top:6px}
+.layer p{grid-column:2 / 3;font-size:12px;line-height:1.8;color:#4a4438;margin-top:10px;max-width:60ch}
+.layer .tech{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-soft);text-align:right;padding-top:4px}
+@media (max-width:860px){
+  .layer{grid-template-columns:44px 1fr;gap:12px}
+  .layer p{grid-column:2}
+  .layer .tech{grid-column:2;text-align:left;padding-top:0;margin-top:2px}
+}
+
+/* ---------- facts ---------- */
+.facts{margin-top:clamp(20px,2.6vw,32px);display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+.facts li{
+  font-size:12.5px;line-height:1.75;color:#3b3a33;padding:14px 0 14px 26px;position:relative;
+  border-bottom:1px solid var(--paper-rule);
+}
+.facts li::before{
+  content:"";position:absolute;left:0;top:22px;width:12px;height:1px;background:var(--paper-acc);
+}
+@media (max-width:860px){.facts{grid-template-columns:1fr}}
+
+/* ---------- credits + footer ---------- */
+.credits{font-size:12px;line-height:1.85;color:#4a4438;max-width:62ch;margin-top:18px}
+.credits a{border-bottom:1px solid rgba(207,58,28,.4)}
+.credits a:hover,.credits a:focus-visible{color:var(--paper-acc)}
+
+.p-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:22px clamp(18px,3vw,40px);font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--paper-soft);
+}
+.p-foot a:hover,.p-foot a:focus-visible{color:var(--paper-acc)}
+
+@media (max-width:900px){
+  .p-wrap{grid-template-columns:1fr}
+  .p-right{border-left:0;border-top:1px solid var(--paper-rule)}
+  .stack{margin-top:12px}
+  .stack-cap{display:block}
+  .stack .labels,.stack .dim{display:none}
+  .cta{margin-top:26px}
+}
+@media (max-width:640px){
+  .p-top .right span{display:none}
+}
+
+</style>
+
+</head>
+<body class="paper">
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<header class="p-top">
+  <div><b>Salim Berete</b> — coupe 01</div>
+  <div class="right">
+    <span>42 · ft_transcendence</span>
+    <a href="index.html">← retour à la surface</a>
+  </div>
+</header>
+
+<main id="contenu">
+
+  <div class="p-wrap">
+    <div class="p-left">
+      <p class="k">SyncWatch — démonté</p>
+      <h1>Le système,<br><em>en coupe.</em></h1>
+      <p class="p-intro">SyncWatch se lit de haut en bas : ce qu'on voit, ce qui circule, ce qui répond, ce qui reste. Quatre couches, un seul état partagé.</p>
+
+      <p class="stack-cap">vue · temps réel · api · données</p>
+      <div class="stack" id="stack">
+        <svg viewBox="-136 -174 398 307" xmlns="http://www.w3.org/2000/svg" font-family="JetBrains Mono, monospace" role="img" aria-label="Coupe isométrique de SyncWatch en quatre couches : vue, temps réel, api, données">
+<ellipse cx="0.0" cy="78.0" rx="124" ry="38" fill="rgba(22,32,43,.055)"/>
+<g data-layer="04" id="L04">
+<polygon class="side" points="-97.0,56.0 0.0,112.0 0.0,117.0 -97.0,61.0" fill="#ddd5c5" stroke="#1b2732" stroke-width="1.0"/>
+<polygon class="side" points="97.0,56.0 0.0,112.0 0.0,117.0 97.0,61.0" fill="#e9e2d3" stroke="#1b2732" stroke-width="1.0"/>
+<polygon class="top" points="0.0,0.0 97.0,56.0 0.0,112.0 -97.0,56.0" fill="#f7f3ea" stroke="#1b2732" stroke-width="1.1"/>
+<line x1="24.2" y1="14.0" x2="-72.7" y2="70.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="-24.2" y1="14.0" x2="72.7" y2="70.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="48.5" y1="28.0" x2="-48.5" y2="84.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="-48.5" y1="28.0" x2="48.5" y2="84.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="72.7" y1="42.0" x2="-24.2" y2="98.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="-72.7" y1="42.0" x2="24.2" y2="98.0" stroke="#cfc6b4" stroke-width=".7"/>
+</g>
+<g data-layer="03" id="L03">
+<polygon class="side" points="-97.0,10.0 0.0,66.0 0.0,71.0 -97.0,15.0" fill="#ddd5c5" stroke="#1b2732" stroke-width="1.0"/>
+<polygon class="side" points="97.0,10.0 0.0,66.0 0.0,71.0 97.0,15.0" fill="#e9e2d3" stroke="#1b2732" stroke-width="1.0"/>
+<polygon class="top" points="0.0,-46.0 97.0,10.0 0.0,66.0 -97.0,10.0" fill="#f7f3ea" stroke="#1b2732" stroke-width="1.1"/>
+<line x1="24.2" y1="-32.0" x2="-72.7" y2="24.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="-24.2" y1="-32.0" x2="72.7" y2="24.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="48.5" y1="-18.0" x2="-48.5" y2="38.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="-48.5" y1="-18.0" x2="48.5" y2="38.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="72.7" y1="-4.0" x2="-24.2" y2="52.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="-72.7" y1="-4.0" x2="24.2" y2="52.0" stroke="#cfc6b4" stroke-width=".7"/>
+</g>
+<g data-layer="02" id="L02">
+<polygon class="side" points="-97.0,-36.0 0.0,20.0 0.0,25.0 -97.0,-31.0" fill="#ddd5c5" stroke="#1b2732" stroke-width="1.0"/>
+<polygon class="side" points="97.0,-36.0 0.0,20.0 0.0,25.0 97.0,-31.0" fill="#e9e2d3" stroke="#1b2732" stroke-width="1.0"/>
+<polygon class="top" points="0.0,-92.0 97.0,-36.0 0.0,20.0 -97.0,-36.0" fill="#f7f3ea" stroke="#1b2732" stroke-width="1.1"/>
+<line x1="24.2" y1="-78.0" x2="-72.7" y2="-22.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="-24.2" y1="-78.0" x2="72.7" y2="-22.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="48.5" y1="-64.0" x2="-48.5" y2="-8.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="-48.5" y1="-64.0" x2="48.5" y2="-8.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="72.7" y1="-50.0" x2="-24.2" y2="6.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="-72.7" y1="-50.0" x2="24.2" y2="6.0" stroke="#cfc6b4" stroke-width=".7"/>
+</g>
+<g data-layer="01" id="L01">
+<polygon class="side" points="-97.0,-82.0 0.0,-26.0 0.0,-21.0 -97.0,-77.0" fill="#ddd5c5" stroke="#1b2732" stroke-width="1.0"/>
+<polygon class="side" points="97.0,-82.0 0.0,-26.0 0.0,-21.0 97.0,-77.0" fill="#e9e2d3" stroke="#1b2732" stroke-width="1.0"/>
+<polygon class="top" points="0.0,-138.0 97.0,-82.0 0.0,-26.0 -97.0,-82.0" fill="#f7f3ea" stroke="#1b2732" stroke-width="1.1"/>
+<line x1="24.2" y1="-124.0" x2="-72.7" y2="-68.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="-24.2" y1="-124.0" x2="72.7" y2="-68.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="48.5" y1="-110.0" x2="-48.5" y2="-54.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="-48.5" y1="-110.0" x2="48.5" y2="-54.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="72.7" y1="-96.0" x2="-24.2" y2="-40.0" stroke="#cfc6b4" stroke-width=".7"/>
+<line x1="-72.7" y1="-96.0" x2="24.2" y2="-40.0" stroke="#cfc6b4" stroke-width=".7"/>
+</g>
+<g class="labels">
+<g data-layer="04">
+<path d="M54.5,96.0 L82.5,90.0 L122.5,90.0" stroke="#cf3a1c" stroke-width="1" fill="none"/>
+<circle cx="54.5" cy="96.0" r="2.4" fill="#cf3a1c"/>
+<text class="lbl" x="132.5" y="87.0" font-size="13" letter-spacing="2.6" fill="#16202b">DONNÉES</text>
+<text x="132.5" y="101.0" font-size="9.5" letter-spacing=".6" fill="#8c8677">postgresql</text>
+</g>
+<g data-layer="03">
+<path d="M54.5,50.0 L82.5,44.0 L122.5,44.0" stroke="#cf3a1c" stroke-width="1" fill="none"/>
+<circle cx="54.5" cy="50.0" r="2.4" fill="#cf3a1c"/>
+<text class="lbl" x="132.5" y="41.0" font-size="13" letter-spacing="2.6" fill="#16202b">API</text>
+<text x="132.5" y="55.0" font-size="9.5" letter-spacing=".6" fill="#8c8677">rust</text>
+</g>
+<g data-layer="02">
+<path d="M54.5,4.0 L82.5,-2.0 L122.5,-2.0" stroke="#cf3a1c" stroke-width="1" fill="none"/>
+<circle cx="54.5" cy="4.0" r="2.4" fill="#cf3a1c"/>
+<text class="lbl" x="132.5" y="-5.0" font-size="13" letter-spacing="2.6" fill="#16202b">TEMPS RÉEL</text>
+<text x="132.5" y="9.0" font-size="9.5" letter-spacing=".6" fill="#8c8677">websocket</text>
+</g>
+<g data-layer="01">
+<path d="M54.5,-42.0 L82.5,-48.0 L122.5,-48.0" stroke="#cf3a1c" stroke-width="1" fill="none"/>
+<circle cx="54.5" cy="-42.0" r="2.4" fill="#cf3a1c"/>
+<text class="lbl" x="132.5" y="-51.0" font-size="13" letter-spacing="2.6" fill="#16202b">VUE</text>
+<text x="132.5" y="-37.0" font-size="9.5" letter-spacing=".6" fill="#8c8677">vue 3</text>
+</g>
+</g>
+<g class="dim">
+<line x1="-104" y1="-148.0" x2="-104" y2="70.0" stroke="#16202b" stroke-width=".9"/>
+<line x1="-111" y1="-148.0" x2="-97" y2="-148.0" stroke="#16202b" stroke-width=".9"/>
+<line x1="-111" y1="70.0" x2="-97" y2="70.0" stroke="#16202b" stroke-width=".9"/>
+<text x="-128.0" y="-39.0" font-size="9" letter-spacing="2.4" fill="#16202b" text-anchor="middle" transform="rotate(-90 -128.0 -39.0)">COUPE — 4 COUCHES</text>
+</g>
+</svg>
+
+      </div>
+    </div>
+
+    <aside class="p-right">
+      <div class="h">Fiche</div>
+      <div class="row"><span>Projet</span><b>SyncWatch</b></div>
+      <div class="row"><span>Rôle</span><b>auteur principal</b></div>
+      <div class="row"><span>Contexte</span><b>42 — ft_transcendence</b></div>
+      <div class="row"><span>Pile</span><b>Rust · WebSocket<br>Vue · PostgreSQL</b></div>
+      <div class="row"><span>Année</span><b>2026</b></div>
+      <div class="row"><span>Dépôt</span><b><a href="https://github.com/sberete/SyncWatch" target="_blank" rel="noopener">github.com/sberete/SyncWatch</a></b></div>
+
+      <p class="note">Le principe : l'état d'une salle est <b>partagé</b>, pas recopié. Quand quelqu'un met en pause, tout le monde s'arrête au même endroit.</p>
+
+      <div class="cta">
+        <a href="https://github.com/sberete/SyncWatch" target="_blank" rel="noopener">ouvrir le dépôt →</a>
+        <span>01 / 06</span>
+      </div>
+    </aside>
+  </div>
+
+  <section class="p-section">
+    <h2>Quatre couches, une seule salle.</h2>
+    <p class="sub">survolez une plaque ou une ligne</p>
+
+    <div class="layers">
+      <article class="layer" data-layer="01">
+        <div class="num">01</div>
+        <div>
+          <h3>Vue</h3>
+          <div class="stack-line">le lecteur, le chat, les amis</div>
+        </div>
+        <div class="tech">Vue 3</div>
+        <p>Tout ce que l'utilisateur touche : le lecteur vidéo, le chat de la salle, la liste d'amis, les notifications. L'interface affiche un état qu'elle ne décide pas.</p>
+      </article>
+
+      <article class="layer" data-layer="02">
+        <div class="num">02</div>
+        <div>
+          <h3>Temps réel</h3>
+          <div class="stack-line">l'état d'une salle, partagé</div>
+        </div>
+        <div class="tech">WebSocket</div>
+        <p>Chaque lecture, pause ou déplacement part dans la salle. Une horloge commune et une correction de dérive gardent deux écrans alignés, même après une coupure.</p>
+      </article>
+
+      <article class="layer" data-layer="03">
+        <div class="num">03</div>
+        <div>
+          <h3>API</h3>
+          <div class="stack-line">ce qui décide</div>
+        </div>
+        <div class="tech">Rust</div>
+        <p>Comptes (mot de passe, Google, GitHub), catalogue, amis, recommandations, CinéBot. Le serveur ne stocke ni ne relaie aucune vidéo : il donne un lien vers la source.</p>
+      </article>
+
+      <article class="layer" data-layer="04">
+        <div class="num">04</div>
+        <div>
+          <h3>Données</h3>
+          <div class="stack-line">ce qui survit à la session</div>
+        </div>
+        <div class="tech">PostgreSQL</div>
+        <p>Comptes, salles, historique de visionnage, relations d'amis. C'est la seule couche qui garde quelque chose quand tout le monde est parti.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="p-section">
+    <h2>Ce qu'il fait vraiment.</h2>
+    <p class="sub">repris du README du dépôt</p>
+    <ul class="facts">
+      <li>Salles de visionnage synchronisées : lecture, pause et déplacement partagés, avec correction de dérive.</li>
+      <li>Chat en temps réel dans chaque salle, sur WebSocket.</li>
+      <li>Catalogue agrégé en direct depuis l'Internet Archive et PeerTube, en MP4 et HLS. Le site n'héberge aucune vidéo.</li>
+      <li>Couche sociale : demandes d'amis, statuts en ligne, notifications.</li>
+      <li>CinéBot : on décrit ce qu'on a envie de voir, il propose trois films du catalogue et dit pourquoi.</li>
+      <li>Français et anglais, pages légales, et un jeu d'en-têtes de sécurité sur chaque réponse.</li>
+    </ul>
+  </section>
+
+  <section class="p-section">
+    <h2>Crédits.</h2>
+    <p class="credits">Projet du cursus 42 (<em>ft_transcendence</em>), dont Salim est l'auteur principal. Les crédits complets et le détail des modules sont dans le <a href="https://github.com/sberete/SyncWatch" target="_blank" rel="noopener">README du dépôt</a>. Cette page est une coupe statique : elle décrit l'architecture, elle n'héberge pas de démo en ligne.</p>
+  </section>
+
+</main>
+
+<footer class="p-foot">
+  <div>Salim Berete · 2026</div>
+  <div><a href="index.html">retour à la surface ↑</a></div>
+</footer>
+
+<script>
+/* LA COUPE — synchronise les plaques de la coupe et les lignes de la liste */
+(function () {
+  'use strict';
+  var stack = document.getElementById('stack');
+  if (!stack) { return; }
+
+  var groups = Array.prototype.slice.call(stack.querySelectorAll('g[data-layer]'));
+  var rows = Array.prototype.slice.call(document.querySelectorAll('.layer'));
+
+  function byLayer(id) {
+    return groups.filter(function (g) { return g.getAttribute('data-layer') === id; });
+  }
+
+  function setActive(id, stick) {
+    if (!id) {
+      stack.classList.remove('has-active');
+      groups.forEach(function (g) { g.classList.remove('is-active'); });
+      rows.forEach(function (r) { r.classList.remove('is-active'); });
+      return;
+    }
+    stack.classList.add('has-active');
+    groups.forEach(function (g) {
+      g.classList.toggle('is-active', g.getAttribute('data-layer') === id);
+    });
+    rows.forEach(function (r) {
+      r.classList.toggle('is-active', r.getAttribute('data-layer') === id);
+    });
+    if (stick) { stack.dataset.stick = id; } else { delete stack.dataset.stick; }
+  }
+
+  function bind(el, id) {
+    el.addEventListener('mouseenter', function () { setActive(id); });
+    el.addEventListener('focusin', function () { setActive(id); });
+    el.addEventListener('mouseleave', function () {
+      if (!stack.dataset.stick) { setActive(null); }
+    });
+    el.addEventListener('click', function () {
+      var stuck = stack.dataset.stick === id;
+      setActive(stuck ? null : id, !stuck);
+    });
+  }
+
+  groups.forEach(function (g) { bind(g, g.getAttribute('data-layer')); });
+  rows.forEach(function (r) {
+    bind(r, r.getAttribute('data-layer'));
+    r.addEventListener('mouseleave', function () {
+      if (!stack.dataset.stick) { setActive(null); }
+    });
+    r.addEventListener('click', function () {
+      var id = r.getAttribute('data-layer');
+      if (stack.dataset.stick !== id) {
+        setActive(id, true);
+        stack.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  });
+})();
+
+</script>
+</body>
+</html>

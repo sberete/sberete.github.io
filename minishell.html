@@ -448,7 +448,7 @@ h1 em{font-style:italic;color:var(--acc)}
 
     <div class="term-hints" id="term-hints"></div>
 
-    <p class="term-note"><b>Deux modes :</b> tant que le vrai binaire charge, cette démo JavaScript rejoue les règles de mon shell — même lexer, même arbre, mêmes builtins, mêmes codes de sortie. Dès qu'il est prêt, mon binaire C compilé prend le relais : il tourne dans un petit Linux émulé, dans cette page, sur un système de fichiers en mémoire. Les commandes externes (ls, cat, wc, grep, head, sort) viennent de ce Linux. Tape <span class="mono">help</span> pour la liste.</p>
+    <p class="term-note"><b>Deux modes :</b> tant que le vrai binaire charge, cette démo JavaScript rejoue les règles de mon shell — même lexer, même arbre, mêmes builtins, mêmes codes de sortie. Dès qu'il est prêt, mon binaire C compilé prend le relais : il tourne dans un petit Linux émulé, dans cette page, sur un système de fichiers en mémoire. Les commandes externes (ls, cat, wc, grep, head, sort) viennent de ce Linux. Tape <span class="mono">help</span> pour la liste. Le bac à sable embarque <a href="https://github.com/sberete/sberete.github.io/blob/main/CREDITS.md" target="_blank" rel="noopener">v86 (BSD-2), un noyau Linux et busybox (GPL-2)</a>.</p>
   </section>
 
   <section class="p-section">
@@ -1299,8 +1299,8 @@ h1 em{font-style:italic;color:var(--acc)}
     if (hints) hints.style.display = 'none';
     var ps1 = document.getElementById('term-ps1');
     if (ps1) ps1.textContent = '\u203a ';
-    append('\n\n— ton minishell compilé prend le relais : il tourne dans un Linux émulé, dans cette page —\n');
-    status('ton binaire, en direct', 'live');
+    append('\n\n— mon minishell compilé prend le relais : il tourne dans un Linux émulé, dans cette page —\n');
+    status('mon binaire, en direct', 'live');
     installLiveInput();
   }
 
@@ -1326,7 +1326,7 @@ h1 em{font-style:italic;color:var(--acc)}
     if (booting) return;
     booting = true;
     try {
-      status('chargement de ton binaire (≈ 5 Mo)…', 'loading');
+      status('chargement de mon binaire (≈ 5 Mo)…', 'loading');
       var initrd = await gunzip('assets/v86/initrd.bin.gz');
       if (!window.V86) await loadScript('assets/v86/libv86.js');
       status('démarrage du Linux émulé…', 'loading');
@@ -1353,7 +1353,7 @@ h1 em{font-style:italic;color:var(--acc)}
         // l'invité est prêt : on met le PATH puis on lance le binaire
         if (!started && /\/ # $/.test(seen)) {
           started = true;
-          status('lancement de ton minishell…', 'loading');
+          status('lancement de mon minishell…', 'loading');
           sendPaced('export PATH=/bin:/sbin:/usr/bin:/usr/sbin\n');
           setTimeout(function () { sendPaced('/minishell\n'); }, 900);
         }
@@ -1380,7 +1380,7 @@ h1 em{font-style:italic;color:var(--acc)}
       status('ce navigateur ne peut pas exécuter le binaire réel', 'idle');
       return;
     }
-    status('démo JavaScript · ton binaire se charge en arrière-plan', 'idle');
+    status('démo JavaScript · mon binaire se charge en arrière-plan', 'idle');
     var start = function () {
       // on laisse la page respirer avant de télécharger 5 Mo
       if ('requestIdleCallback' in window) requestIdleCallback(boot, { timeout: 4000 });

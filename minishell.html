@@ -1145,7 +1145,7 @@ h1 em{font-style:italic;color:var(--acc)}
       return realRun(lineText, bodies);
     };
 
-    input.focus();
+    input.focus({ preventScroll: true });
   }
 
   if (document.readyState === 'loading') {
